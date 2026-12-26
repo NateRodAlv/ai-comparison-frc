@@ -87,7 +87,14 @@ $('files').addEventListener('change', async (e) => {
 
 // ---------- match ----------
 function disposeModels() {
-  for (const m of models) scene.remove(m.root);
+  for (const m of models) {
+    scene.remove(m.root);
+    // free per-match GPU resources (labels, outlines); shared box/cylinder geometry is kept
+    m.root.traverse((o) => {
+      if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); }
+      if (o.isLineSegments || o.isLine) { o.geometry.dispose(); o.material.dispose(); }
+    });
+  }
   models = [];
   pathGroup.clear();
 }
