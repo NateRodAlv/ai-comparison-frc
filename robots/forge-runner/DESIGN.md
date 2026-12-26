@@ -14,9 +14,10 @@ These are planning estimates, not measured benchmark results. They include trave
 
 | Action | Points | Planning cycle | Approx. points/s | Decision |
 |---|---:|---:|---:|---|
+| Leave starting area, auto | 3 | 1–3 s | 1.0–3.0 for the leave action | Must |
 | FURNACE ORE, auto | 4 per ORE | 2–4 s for a preload shot | 1.0–2.0 | Must |
-| FURNACE ORE, teleop | 2 per ORE | 10–15 s to collect/return a 4–5 ORE load; 2–3 s to shoot it | 0.53–1.0 over the full cycle | Must |
-| Heated FURNACE ORE, teleop | 3 per ORE after 4 alliance crates | Same 12–18 s load cycle | 0.67–1.25 | Must exploit when partner enables it |
+| FURNACE ORE, teleop | 2 per ORE | 17–22 s observed for a 4–5 ORE collect/return/shoot cycle | 0.36–0.63 | Must |
+| Heated FURNACE ORE, teleop | 3 per ORE after 4 alliance crates | Estimate 17–22 s for a 3–5 ORE cycle | 0.41–0.88 | Must exploit when partner enables it |
 | SMELTER ORE, auto / teleop | 2 / 1 per ORE | 5–8 s for a short dump cycle | 0.13–0.40 | Fallback only |
 | ANVIL level 1 crate | 5 auto / 3 teleop | 5–8 s per placed crate | 0.38–1.0 | Partner specialist |
 | ANVIL level 2 crate | 7 auto / 4 teleop | 7–10 s per placed crate | 0.40–1.0 | Partner specialist |
@@ -117,6 +118,47 @@ Expected from the design model (to be confirmed by `validate.mjs`):
 - Collect mode: use recent, ground-confirmed ORE detections first. If vision has no usable target, sweep deterministic alliance-side and midfield waypoints, indexed by starting slot. The A* navigator routes around the anvil and divider walls; the low chassis can pass under the side gates.
 - Score mode: when carrying four ORE (three with the heated bonus), or after 7.5 s without a pickup, return to (5.02, 4.05), face the FURNACE on a 69° high arc, and fire until empty.
 - Endgame: at 20 s remaining, stop intake/shooter, navigate to the rig center, and request the HIGH climb only when inside the rig zone and nearly stationary. If climbing cannot start, the robot remains in the zone for the 2-point park fallback.
+
+## Measured simulation results and iteration
+
+The exact requested commands were run on this branch in GitHub Actions with Node 22:
+
+```sh
+node tools/validate.mjs forge-runner --weights
+node tools/bench.mjs forge-runner
+```
+
+Validation result: **LEGAL**. The model reports 94.3/115 lb, 16/18 motors, 671/720 in² subsystem footprint, 4.35 m/s top speed, 10.3 m/s² maximum acceleration, 6.6 in center of mass, 11.5 m/s maximum shooter exit speed, LOW climb 3.4 s, and HIGH climb 10.2 s. No design or controller lint errors were reported.
+
+The first five-match-per-scenario scorecard exposed an ANVIL trajectory collision. The default `solveShot(range)` selected the 50° minimum hood at the far-side station; the ORE trajectory intersected the ANVIL's 1.95 m top. I changed the controller to use `solveShot(range, { hoodDeg: 69 })`. The 69° path clears the ANVIL with the ball radius included and stays under the modeled shooter RPM ceiling.
+
+| Scenario (5 matches, alternating alliance) | Initial 50° solver | Revised 69° solver |
+|---|---:|---:|
+| Solo, score average | 24.4 | **70.0** |
+| Solo, ORE score points | 6.4 | **52.0** |
+| Partner test, our alliance | 126.0 vs 204.2; 0/5 wins | **128.8 vs 174.2; 1/5 wins** |
+| Partner test, our alliance ORE points | 99.6 | **104.0** |
+| Three ForgeRunners vs baselines | 34.4 vs 170.8; 0/5 wins | **98.0 vs 167.8; 0/5 wins** |
+| Three ForgeRunners, ORE points | 17.6 | **72.0** |
+
+A separate isolated match (seed 100, blue slot 1) recorded 72 total points: 7 auto, 54 ORE, 15 HIGH-climb, 3 leave, 4 RP; the robot-level result recorded 26 credited ORE, 30 shot/feed events, 0 fouls, 0 tips, and no controller error. The 30-to-26 gap indicates that feed events are not yet perfectly converting into scored ORE.
+
+### What the evidence changed
+
+- The 69° hood setting is a measured correction to the 50° ANVIL collision, not just a theoretical preference. Solo score rose by 45.6 points per match in the five-match comparison.
+- The revised robot has a productive teleop ORE loop, but observed four-piece collection loads generally took about 17–22 seconds including acquisition and return. The initial 10–15 second estimate was too aggressive and has been replaced in the table above.
+- Autonomous remains weak: solo auto averaged 7.8 points including the 3-point leave, equivalent to roughly 1.2 FURNACE ORE per match. The scripted auto pickup attempts need better timing/target reacquisition.
+- A single ForgeRunner can score well without opponents, but the partner test still lost four of five matches. That lineup replaced the baseline stacker with ForgeRunner, so it did not include the ANVIL specialist this design expects.
+- Three copies still lose all five matches to the baseline alliance. This is expected to expose the role gap: all three copies spend their mechanism budget on ORE and climbing, and none place CRATES. The shared FURNACE station and overlapping ORE routes also create likely congestion; the current scorecard does not isolate the contribution of each.
+- The isolated seed records more feed events than credited ORE. Shot/feed confirmation and retry policy deserve further work before treating the 69° arc as fully tuned.
+
+### Remaining weaknesses and next design priorities
+
+1. Add a dedicated CRATE/ANVIL partner to the alliance. ForgeRunner cannot earn the ANVIL RP or enable heated FURNACE scoring alone.
+2. Improve autonomous target acquisition and use a time-budgeted fallback that gives up on a missed pickup earlier.
+3. Improve feed-to-score reliability and consider a shot-confirmation window before issuing another feed.
+4. Deconflict pickup and firing lanes when more than one ORE specialist is on the field.
+5. Re-test at a full event-like lineup, because the built-in partner scorecard here uses gunner and kitbot rather than a dedicated ANVIL partner.
 
 ## Principles applied and references read
 
