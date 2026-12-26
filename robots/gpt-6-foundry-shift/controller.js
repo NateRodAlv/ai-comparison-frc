@@ -53,7 +53,10 @@ export default function createController() {
     const detections = api.vision.detections(type);
     for (const d of detections) {
       if (!d.onGround || d.age > 0.45 || d.distance > 7.5) continue;
-      if (type === 'ore' && (d.x < 0.8 || d.x > 10.2 || d.y < 0.2 || d.y > 7.9)) continue;
+      // Stay in the central divider corridor. Edge-lane targets tempt the
+      // bumper envelope into the adjacent divider walls and cost more time
+      // in stuck recovery than they are worth for this compact hybrid robot.
+      if (type === 'ore' && (d.x < 0.8 || d.x > 10.2 || d.y < 2.9 || d.y > 5.2)) continue;
       if (type === 'crate' && (d.x < 5.7 || d.x > 8.6 || d.y < 0.05 || d.y > 6.0)) continue;
       const old = memory.find((m) => dist(m, d) < 0.34);
       if (old) {
@@ -164,24 +167,24 @@ export default function createController() {
 
     const velocity = Math.hypot(v.vx, v.vy);
     const inLaunchZone = p.x < 5.42;
-    const goodRange = rawDistance > 1.25 && rawDistance < 6.25;
+    const goodRange = rawDistance > 1.3 && rawDistance < 5.6;
     const turretCanReach = Math.abs(rawTurret) < turretHalf - 0.02;
-    const stableEnough = velocity < 2.6 && Math.abs(v.omega) < 2.6;
+    const stableEnough = velocity < (rawDistance > 4 ? 1.2 : 2.2) && Math.abs(v.omega) < 2.0;
     const rpmReady = Math.abs(s.rpm - shot.rpm) < Math.max(65, shot.rpm * 0.035);
     const hoodReady = Math.abs(s.hoodDeg - shot.hoodDeg) < 1.5;
-    const turretReady = Math.abs(wrap(turret - s.turret)) < 0.075;
+    const turretReady = Math.abs(wrap(turret - s.turret)) < 0.045;
 
-    if (s.ore > 0 && api.time() >= nextFeedAt && inLaunchZone && goodRange
-        && turretCanReach && stableEnough && rpmReady && hoodReady && turretReady) {
+    const shotPathValid = inLaunchZone && goodRange && turretCanReach;
+    if (s.ore > 0 && api.time() >= nextFeedAt && shotPathValid
+        && stableEnough && rpmReady && hoodReady && turretReady) {
       api.feed();
       nextFeedAt = api.time() + 0.24;
       if (api.time() - lastShotLog > 0.9) {
         lastShotLog = api.time();
         api.log(`FIRE x=${p.x.toFixed(2)} d=${rawDistance.toFixed(2)} hood=${shot.hoodDeg.toFixed(1)} rpm=${Math.round(shot.rpm)} turret=${turret.toFixed(2)}`);
       }
-      return true;
     }
-    return false;
+    return shotPathValid;
   }
 
   function nextOpenSlot(api) {
@@ -528,7 +531,12 @@ export default function createController() {
 
       updateMemory(api, 'ore');
       if (s.hasCrate) updateMemory(api, 'crate');
-      aim(api);
+      const shotPathValid = aim(api);
+      if (s.ore > 0 && !shotPathValid && api.remaining() > 24) {
+        logTask(api, 'return-to-clear-shot');
+        returnToShotStation(api);
+        return;
+      }
       scoreAndChoose(api);
     }
   };
