@@ -1,4 +1,4 @@
-name: Temporary Foundry Shift diagnostic match
+name: Temporary GPT-6 Foundry Shift tuning verification
 on:
   push:
     branches: [main]
@@ -6,28 +6,39 @@ on:
       - "robots/gpt-6-foundry-shift/**"
       - ".github/workflows/foundry-debug.yml"
 jobs:
-  diagnose:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run one direct match and print documented controller logs
+      - name: Validate mechanical design and controller
+        run: node tools/validate.mjs gpt-6-foundry-shift --weights
+      - name: Run repository tests
+        run: npm test
+      - name: Run baseline benchmark
+        run: node tools/bench.mjs gpt-6-foundry-shift --matches 5
+      - name: Compare against Sonnet across five alternating-alliance seeds
         run: |
           node --input-type=module <<'NODE'
           import { createMatch } from './src/sim/match.js';
           import { loadRobot } from './tools/load.mjs';
           const [gpt, sonnet] = await Promise.all(['gpt-6-foundry-shift','sonnet-5-6'].map(loadRobot));
-          const match = createMatch({ entries: [
-            { ...gpt, alliance: 'blue', slot: 1 },
-            { ...sonnet, alliance: 'red', slot: 1 }
-          ], seed: 1100 });
-          const result = match.run();
-          console.log('FINAL_SCORES', JSON.stringify(result.scores));
-          console.log('ROBOT_STATS', JSON.stringify(result.robots));
-          for (const a of match.agents) {
-            console.log('CONTROLLER_LOGS', a.robot.spec.name, a.logs.join('\\n'));
+          const total = { gpt:0, sonnet:0, wins:0, ore:0, crate:0, climb:0, sonnetOre:0, sonnetClimb:0, errors:0 };
+          for (let i=0;i<5;i++) {
+            const ours=i%2?'red':'blue', theirs=ours==='blue'?'red':'blue';
+            const match=createMatch({entries:[
+              {...gpt,alliance:ours,slot:1},
+              {...sonnet,alliance:theirs,slot:1}
+            ],seed:1100+i});
+            const result=match.run(), a=result.scores[ours], b=result.scores[theirs];
+            total.gpt+=a.total; total.sonnet+=b.total; total.wins+=a.total>b.total;
+            total.ore+=a.ore; total.crate+=a.crate; total.climb+=a.climb;
+            total.sonnetOre+=b.ore; total.sonnetClimb+=b.climb;
+            total.errors+=result.robots.some(r=>r.error)?1:0;
+            console.log('MATCH',1100+i,'GPT',a.total,'Sonnet',b.total,'GPT breakdown',a.ore,a.crate,a.climb,'Sonnet ORE/climb',b.ore,b.climb);
           }
+          console.log('AVERAGES',JSON.stringify(Object.fromEntries(Object.entries(total).map(([k,v])=>[k,Number((v/(k==='wins'||k==='errors'?1:5)).toFixed(2))]))));
           NODE
