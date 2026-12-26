@@ -51,6 +51,7 @@ Win 3, tie 1, plus one each for:
 - **G3 Rig protection:** in endgame, touching an opponent who is in their rig zone (while you are not in yours) gives them 10 points.
 - **G4 Climbing:** teleop only, inside your rig zone, nearly stopped. Climbing robots can't be pushed. Two allies need 0.85 m between them.
 - **G5 Placing:** face downfield (heading 0), move slower than 0.5 m/s, gripper within about 0.17 m of the slot and 0.12 m in height. A miss drops the crate.
+- **G6 Launch zone:** ORE shot into the FURNACE counts only if launched from your own zone (robot center at x < 5.6 m, behind the divider).
 - Defense is legal otherwise.
 
 ## Robot rules

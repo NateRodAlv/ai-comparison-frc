@@ -26,7 +26,7 @@ export class World {
   }
 
   addPiece(type, x, y, z = PIECE[type].radius, vx = 0, vy = 0, vz = 0) {
-    const p = { id: this.nextId++, type, x, y, z, vx, vy, vz, r: PIECE[type].radius, owner: -1, ownerT: 0, dead: false };
+    const p = { id: this.nextId++, type, x, y, z, vx, vy, vz, r: PIECE[type].radius, owner: -1, ownerT: 0, dead: false, shotFrom: null };
     this.pieces.push(p); return p;
   }
 
@@ -254,6 +254,7 @@ export class World {
       const v = (r.rpm / 60) * Math.PI * sh.wheelM * sh.grip * (1 + r.rng.gauss() * 0.02);
       const p = this.addPiece('ore', r.x, r.y, sh.exitM, r.vx + Math.cos(az) * Math.cos(el) * v, r.vy + Math.sin(az) * Math.cos(el) * v, Math.sin(el) * v);
       p.owner = r.index; p.ownerT = 0.3; p.shooter = r.index;
+      p.shotFrom = { x: r.x, y: r.y };
       const w = (r.rpm * 2 * Math.PI) / 60;
       r.rpm = (Math.sqrt(Math.max(0, w * w - (1.6 * 0.2 * v * v) / sh.inertia)) * 60) / (2 * Math.PI);
     }
@@ -310,7 +311,8 @@ export class World {
         if (p.vz < 0 && p.type === 'ore') {
           for (const a of ['blue', 'red']) {
             const q = toAlliance(a, p.x, p.y);
-            if (z0 >= F.rimZ && p.z < F.rimZ && Math.hypot(q.x - F.x, q.y - F.y) < F.radius - p.r * 0.4) this.scorePiece(p, a, 'oreFurnace');
+            if (z0 >= F.rimZ && p.z < F.rimZ && Math.hypot(q.x - F.x, q.y - F.y) < F.radius - p.r * 0.4
+              && (!p.shotFrom || toAlliance(a, p.shotFrom.x, p.shotFrom.y).x < ELEMENTS.divider.x)) this.scorePiece(p, a, 'oreFurnace');
             else if (z0 >= S.rimZ + p.r && p.z < S.rimZ + p.r && q.x < S.halfX * 2 && Math.abs(q.y - S.y) < S.halfY) this.scorePiece(p, a, 'oreSmelter');
             if (p.dead) break;
           }

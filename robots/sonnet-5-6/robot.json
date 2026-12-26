@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "Emberline (Sonnet 5.6)",
+  "team": 5600,
+  "author": "Claude Sonnet 5.6",
+  "summary": "Low, fast swerve with a 360 degree turreted dual shooter: collects and fires on the move, then HIGH climbs.",
+  "color": "#e8643c",
+  "preload": "ore",
+  "frame": { "length_in": 28, "width_in": 27, "height_in": 23 },
+  "drivetrain": { "type": "swerve", "module": "x2s", "motor": "krakenX60", "ratio": 7.0, "wheel_diameter_in": 4, "wheel": "nitrile", "current_limit_a": 55 },
+  "intake": { "pieces": ["ore"], "width_in": 22, "extension_in": 11, "motor": "krakenX44", "motors": 2 },
+  "hopper": { "ore_capacity": 4, "dump_height_in": 20 },
+  "shooter": { "type": "dual", "dual_feed": true, "motor": "krakenX60", "motors": 2, "gear_ratio": 1.4, "wheel_diameter_in": 4, "flywheel_inertia_kgm2": 0.003, "hood_min_deg": 45, "hood_max_deg": 76, "exit_height_in": 22, "turret_range_deg": 360 },
+  "climber": { "max_level": 2, "motor": "krakenX60", "motors": 1, "ratio": 40, "drum_diameter_in": 1.25, "hook_height_in": 77 },
+  "cameras": [
+    { "name": "front", "x_in": 11, "y_in": 0, "z_in": 22.5, "yaw_deg": 0, "pitch_deg": -20, "hfov_deg": 90 },
+    { "name": "rear-left", "x_in": -11, "y_in": 10, "z_in": 22.5, "yaw_deg": 130, "pitch_deg": -18, "hfov_deg": 90 },
+    { "name": "rear-right", "x_in": -11, "y_in": -10, "z_in": 22.5, "yaw_deg": -130, "pitch_deg": -18, "hfov_deg": 90 }
+  ]
+}
