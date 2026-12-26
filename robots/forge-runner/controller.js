@@ -77,7 +77,7 @@ export default function createController() {
     const dx = goal.x - p.x;
     const dy = goal.y - p.y;
     const range = Math.hypot(dx, dy);
-    const sol = api.solveShot(range);
+    const sol = api.solveShot(range, { hoodDeg: 69 });
     if (!sol || p.x >= 5.6) {
       api.shooter(0);
       api.navigate(SHOT.x, SHOT.y, SHOT.heading, { maxSpeed: 2.5, tolerance: 0.12 });
@@ -95,6 +95,7 @@ export default function createController() {
     const spunUp = Math.abs(s.rpm - sol.rpm) < Math.max(70, sol.rpm * 0.04);
     if (stopped && aligned && spunUp && api.time() >= nextFeedAt) {
       api.feed();
+      api.log(`feed x=${p.x.toFixed(2)} y=${p.y.toFixed(2)} hood=${sol.hoodDeg.toFixed(1)} rpm=${Math.round(sol.rpm)}`);
       nextFeedAt = api.time() + 0.23;
       return true;
     }
@@ -202,23 +203,27 @@ export default function createController() {
     *auto(api) {
       lastOre = api.sensors().ore;
       lastPickupTime = api.time();
+      api.log(`auto start slot=${api.slot} ore=${lastOre}`);
       const end = 14.75;
 
       // Secure the preload before spending time on the floor.
       yield* shootAtCurrent(api, Math.min(end, api.time() + 2.8), 1);
+      api.log(`auto preload phase done t=${api.time().toFixed(1)} ore=${api.sensors().ore}`);
 
       // Each start slot has a clear, unique alliance-side pickup lane.
       const lane = AUTO_TARGETS[Math.min(2, Math.max(0, api.slot))];
       for (let i = 0; i < lane.length && api.time() < 9.3 && api.sensors().ore < 3; i++) {
         const piece = lane[i];
         const approach = { x: 2.55, y: piece.y - 0.15 };
-        yield* collectSpecific(api, piece, Math.min(9.3, api.time() + 3.25), approach);
+        const got = yield* collectSpecific(api, piece, Math.min(9.3, api.time() + 3.25), approach);
+        api.log(`auto pickup ${piece.x.toFixed(1)},${piece.y.toFixed(1)} got=${got} ore=${api.sensors().ore} t=${api.time().toFixed(1)}`);
       }
 
       // All remaining cargo is fired from inside the legal launch zone.
       if (api.sensors().ore > 0) yield* shootAtCurrent(api, end, 5);
       api.intake(false);
       api.shooter(0);
+      api.log(`auto end t=${api.time().toFixed(1)} ore=${api.sensors().ore}`);
     },
 
     teleop(api) {
@@ -229,12 +234,14 @@ export default function createController() {
         lastOre = s.ore;
         lastPickupTime = now;
         mode = s.ore > 0 ? 'score' : 'collect';
+        api.log(`teleop start mode=${mode} ore=${s.ore}`);
       }
 
       if (s.ore > lastOre) {
         lastPickupTime = now;
         target = null;
         fallbackIndex++;
+        api.log(`teleop pickup ore=${s.ore} t=${now.toFixed(1)}`);
       }
       lastOre = s.ore;
 
@@ -275,6 +282,7 @@ export default function createController() {
           const f = nextFallback(api);
           target = seen || { x: f.x, y: f.y, vision: false };
           targetSince = now;
+          api.log(`target ${target.vision ? 'vision' : 'fallback'} ${target.x.toFixed(1)},${target.y.toFixed(1)}`);
         }
         const slot = Math.min(2, Math.max(0, api.slot));
         const fallback = nextFallback(api);
@@ -295,6 +303,7 @@ export default function createController() {
           target = null;
           targetSince = now;
           fallbackIndex++;
+          api.log(`pickup timeout t=${now.toFixed(1)} ore=${s.ore}`);
           api.drive(0, 0, 0);
         } else if (toApproach > 0.15) {
           api.navigate(ax, ay, angle, { maxSpeed: 2.6, tolerance: 0.13, headingTolerance: 0.16 });
