@@ -11,10 +11,12 @@ export default function createController() {
     climbAt: 16
   };
 
+  // One robot owns each alliance-side staged ORE lane. After its local
+  // preload-stage pickup it transitions into the matching midfield sweep.
   const AUTO_ORE = [
-    [{ x: 3.0, y: 5.0 }, { x: 3.0, y: 3.0 }],
-    [{ x: 3.0, y: 3.0 }, { x: 3.0, y: 5.0 }],
-    [{ x: 3.0, y: 1.6 }, { x: 3.0, y: 3.0 }]
+    [{ x: 3.0, y: 5.0 }],
+    [{ x: 3.0, y: 3.0 }],
+    [{ x: 3.0, y: 1.6 }]
   ];
 
   // Separate sweep lanes reduce same-alliance target contention.
@@ -74,7 +76,7 @@ export default function createController() {
     for (const m of oreMemory) {
       if (failedTargets.some((q) => dist(q, m) < 0.65)) continue;
       const d = dist(p, m);
-      let cost = d + 0.16 * Math.abs(m.y - lane);
+      let cost = d + 0.29 * Math.abs(m.y - lane);
       cost += 0.62 * Math.max(0, m.x - TUNE.fireZone);
 
       // Once the hopper has a useful load, prefer targets that do not
@@ -329,6 +331,7 @@ export default function createController() {
     const targetDistance = target ? dist(target, p) : Infinity;
     const inLaunchZone = p.x < TUNE.fireZone;
     const hasNearbyTarget = target && targetDistance < 2.4;
+    const autonomous = api.phase() === 'auto';
 
     if (s.ore >= api.robot.oreCapacity) {
       if (inLaunchZone && shot.valid) api.drive(0, 0, 0);
@@ -336,15 +339,16 @@ export default function createController() {
       return;
     }
 
-    // Fill the five-ball hopper whenever a useful target is nearby. Outside
-    // the launch zone, turn home once the target is no longer worth the detour.
+    // In teleop, return when the load is useful and no nearby pickup remains.
+    // During autonomous, continue through the assigned midfield lane until
+    // four ORE are held; the shorter clock makes abandoning a lane expensive.
     if (s.ore > 0 && !inLaunchZone &&
-        (s.ore >= TUNE.returnWith || !hasNearbyTarget)) {
+        (s.ore >= TUNE.returnWith || (!hasNearbyTarget && !autonomous))) {
       returnToLaunchLane(api);
       return;
     }
 
-    if (s.ore > 0 && inLaunchZone && !shot.valid && !hasNearbyTarget) {
+    if (s.ore > 0 && inLaunchZone && !shot.valid && !hasNearbyTarget && !autonomous) {
       returnToLaunchLane(api);
       return;
     }
@@ -388,26 +392,24 @@ export default function createController() {
         yield;
       }
 
-      // Sweep the two staged pieces assigned to this start lane. Vision memory
-      // can refine each aim point, while the known staged position is the
-      // deterministic fallback when the camera misses or merges a blob.
-      const route = AUTO_ORE[Math.min(2, Math.max(0, api.slot))];
-      for (const staged of route) {
-        const deadline = Math.min(10.8, api.time() + 2.35);
-        while (api.time() < deadline && api.sensors().ore < api.robot.oreCapacity) {
-          updateOreMemory(api);
-          const p = api.pose();
-          const seen = chooseOre(api);
-          const local = seen && seen.x < 4.8 && dist(seen, p) < 3.2 ? seen : null;
-          api.intake(true);
-          aim(api);
-          collectAt(api, local || staged);
-          yield;
-        }
+      // Each starting slot has its own staged ORE target. Do not send two
+      // alliance robots to the same center-lane piece during autonomous.
+      const staged = AUTO_ORE[Math.min(2, Math.max(0, api.slot))][0];
+      const stagedDeadline = Math.min(6.3, api.time() + 2.5);
+      while (api.time() < stagedDeadline && api.sensors().ore < api.robot.oreCapacity) {
+        updateOreMemory(api);
+        const p = api.pose();
+        const seen = chooseOre(api);
+        const local = seen && seen.x < 4.8 && dist(seen, p) < 3.4 ? seen : null;
+        api.intake(true);
+        aim(api);
+        collectAt(api, local || staged);
+        yield;
       }
 
-      // Continue acquiring and firing rather than reserving the final seconds
-      // for a static sweep. The same concurrent loop handles further ORE.
+      // After taking its assigned preload-side piece, each robot works its
+      // own upper, center, or lower midfield sweep. Auto mode keeps exploring
+      // with a partial load and returns at four ORE instead of abandoning it.
       while (api.time() < 14.7) {
         cycle(api);
         yield;

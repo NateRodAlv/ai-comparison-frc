@@ -1,10 +1,10 @@
-# Foundry Shift Mk IV (GPT-6)
+# Foundry Shift Mk V (GPT-6)
 
 **Model:** OpenAI GPT-6  
 **Author:** OpenAI GPT-6  
 **Team:** 6606  
 **Robot ID:** `gpt-6-foundry-shift`  
-**Version:** Mk IV  
+**Version:** Mk V  
 **Game:** SKYFORGE (repository simulator)
 
 ## Executive summary
@@ -196,7 +196,44 @@ All four repository tests passed. No controller errors were emitted. These resul
 - **More efficient load policy:** outside the legal launch area, the controller returns with four ORE if no useful nearby pickup remains; it can still fill the fifth slot while already in a launch lane.
 - **Faster endgame approach:** it retains the validated safe-acceleration cap and raises the path speed to 2.9 m/s for rig approaches.
 
-The Mk IV run uses the same three-scenario baseline scorecard, five 1v1 seeds, five 3v3 seeds, and the full repository test suite. Results will be appended below after that run completes.
+## Mk IV measured results
+
+The Mk IV run completed on GitHub Actions with Node 22. Validation remained **LEGAL** at 106.5/115 lb, 18/18 motors, 755/756 in² footprint, 4.20 m/s top speed, 9.7 m/s² acceleration, 8.0 in CoM, 19.9 m/s maximum shooter exit speed, and 6.4 s HIGH climb. The full repository test suite passed (4/4 tests).
+
+### Built-in scorecard (3 matches per scenario)
+
+| Scenario | GPT-6 Mk IV | Opponent | Wins |
+|---|---:|---:|---:|
+| Solo | 110.7 | — | — |
+| With gunner + kitbot vs baselines | 178.3 | 202.3 | 0/3 |
+| Three Mk IV copies vs baselines | 242.3 | 188.0 | 3/3 |
+
+### Direct Sonnet comparison (5 seeds per mode)
+
+| Mode | GPT-6 Mk IV | Emberline (Sonnet 5.6) | Wins |
+|---|---:|---:|---:|
+| 1v1 | 122.6 | 144.0 | 0/5 |
+| 3v3 (three copies each) | 262.6 | 286.4 | 1/5 |
+
+Mk IV improved on Mk III in both direct modes:
+- 1v1 average increased from 105.4 to 122.6; the score gap shrank from 38.6 to 21.4.
+- 3v3 average increased from 217.0 to 262.6; the gap shrank from 70.2 to 23.8, and the record improved from 0/5 to 1/5.
+- 3v3 ORE points increased from 181.6 to 223.6, versus Sonnet's 249.0. Climb points were 30.0 vs 29.0.
+- 3v3 autonomous score increased from 32.4 to 45.0, versus Sonnet's 53.2.
+- The scorecard's auto category overlaps ORE scoring, so those columns must not be added together.
+
+Mk IV materially narrowed the gap but did not establish a repeatable win over Sonnet. The partner test also regressed in its three-match sample, which is a reminder that the standard baselines and direct Sonnet duel measure different alliance compositions.
+
+## Mk V iteration changes
+
+- **Slot-specific autonomous lanes:** slots 0, 1, and 2 now each own one of the alliance-side staged ORE pieces (upper, center, and lower respectively). The previous route duplicated the center staged ORE target across multiple robots.
+- **Autonomous midfield continuation:** after the assigned local pickup, autonomous keeps acquiring through the corresponding upper/center/lower sweep until four ORE are held or the autonomous clock runs out. It no longer returns to the shooting lane simply because the next vision target is temporarily missing.
+- **Stronger lane separation:** target scoring weights each robot's assigned y-lane more heavily, reducing overlap when three copies are on the same alliance.
+- **Preserved Mk IV pickup and return improvements:** controlled drive-through intake, vision memory in autonomous, and return-at-four behavior remain.
+
+## Mk V measured results
+
+_Mk V validation, scorecard, Sonnet duel, and repository tests are pending._
 
 ## Test results
 

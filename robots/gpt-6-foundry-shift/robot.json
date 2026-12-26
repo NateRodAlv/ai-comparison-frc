@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "name": "Foundry Shift Mk IV (GPT-6)",
+  "name": "Foundry Shift Mk V (GPT-6)",
   "team": 6606,
   "author": "OpenAI GPT-6",
-  "summary": "Five-ORE concurrent scoring robot with an almost-full turret arc, vision-driven autonomous pickup, high-acceleration swerve and HIGH climb.",
+  "summary": "Lane-specialized ORE specialist with high-throughput concurrent scoring and a five-ORE magazine.",
   "color": "#36a6a0",
   "preload": "ore",
   "frame": {
