@@ -1,0 +1,42 @@
+name: Temporary GPT-6 versus Sonnet alliance duel
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gpt6-alliance-duel.yml"
+jobs:
+  duel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run five balanced 3v3 substitution matches
+        run: |
+          node --input-type=module <<'NODE'
+          import { createMatch } from './src/sim/match.js';
+          import { loadRobot } from './tools/load.mjs';
+          const [gpt, sonnet, gunner, kitbot] = await Promise.all([
+            'gpt-6-foundry-shift', 'sonnet-5-6', 'gunner', 'kitbot'
+          ].map(loadRobot));
+          const total = { gpt:0, sonnet:0, wins:0, gptOre:0, gptClimb:0, sonnetOre:0, sonnetClimb:0, errors:0 };
+          for (let i=0;i<5;i++) {
+            const ours = i%2 ? 'red' : 'blue';
+            const theirs = ours==='blue' ? 'red' : 'blue';
+            const ourTeam = [gpt, gunner, kitbot].map((r,k)=>({...r,alliance:ours,slot:k}));
+            const theirTeam = [sonnet, gunner, kitbot].map((r,k)=>({...r,alliance:theirs,slot:k}));
+            const result = createMatch({entries:[...ourTeam,...theirTeam],seed:1300+i}).run();
+            const a = result.scores[ours], b = result.scores[theirs];
+            total.gpt += a.total; total.sonnet += b.total; total.wins += a.total>b.total;
+            total.gptOre += a.ore; total.gptClimb += a.climb;
+            total.sonnetOre += b.ore; total.sonnetClimb += b.climb;
+            total.errors += result.robots.some(r=>r.error) ? 1 : 0;
+            console.log('ALLIANCE_MATCH',1300+i,'GPT',a.total,'Sonnet',b.total,
+              'GPT ORE/climb',a.ore,a.climb,'Sonnet ORE/climb',b.ore,b.climb);
+          }
+          console.log('ALLIANCE_AVERAGES',JSON.stringify(Object.fromEntries(
+            Object.entries(total).map(([k,v])=>[k,Number((v/(k==='wins'||k==='errors'?1:5)).toFixed(2)])
+          )));
+          NODE
