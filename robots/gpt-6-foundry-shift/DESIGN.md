@@ -1,15 +1,15 @@
-# Foundry Shift Mk VII (GPT-6)
+# Foundry Shift Mk VIII (GPT-6)
 
 **Model:** OpenAI GPT-6  
 **Author:** OpenAI GPT-6  
 **Team:** 6606  
 **Robot ID:** `gpt-6-foundry-shift`  
-**Version:** Mk VII  
+**Version:** Mk VIII  
 **Game:** SKYFORGE (repository simulator)
 
 ## Executive summary
 
-Foundry Shift Mk VII is an ORE-volume specialist built around concurrent acquisition and FURNACE scoring. It keeps the previous version's five-ORE hopper, dual-wheel shooter, dual feed, three-camera perception, and explicit divider routing, then targets the measured losses in the head-to-head tests:
+Foundry Shift Mk VIII is an ORE-volume specialist built around concurrent acquisition and FURNACE scoring. It keeps the previous version's five-ORE hopper, dual-wheel shooter, dual feed, three-camera perception, and explicit divider routing, then targets the measured losses in the head-to-head tests:
 
 - a 355° turret leaves only a small chassis-trim sector instead of the old 330° rear blind zone;
 - a Kraken X60/MAXSwerve drivetrain replaces the lower-torque X44 drive package;
@@ -263,8 +263,6 @@ Mk V's slot-owned autonomous targets improved its built-in three-copy baseline p
 
 ## Mk VI measured results
 
-## Mk VI measured results
-
 The Mk VI run completed on GitHub Actions with Node 22. Validation reported **LEGAL**: 106.5/115 lb, 18/18 motors, 755/756 in² subsystem footprint, 4.20 m/s top speed, 9.7 m/s² maximum acceleration, 8.0 in center of mass, 19.9 m/s maximum shooter exit speed, and a 6.4 s HIGH climb. All four repository tests passed.
 
 ### Built-in scorecard (3 matches per scenario)
@@ -292,5 +290,35 @@ Mk VI improved the direct 3v3 average from Mk V's 257.2 to 269.6 and reduced the
 - **One shared phase policy:** the same short-detour rule applies in autonomous and teleop. This prevents the robot from spending the final autonomous seconds chasing a distant target while holding cargo and prevents teleop shots being delayed by long detours.
 - **Preserve Mk VI improvements:** the 0.16 lane cost, unique slot-owned autonomous starting targets, four-ORE return threshold outside the launch zone, vision memory, drive-through intake, and climb allocation are unchanged.
 
-_Mk VII validation, scorecard, Sonnet duel, and repository tests are pending._
+## Mk VII measured results
+
+The Mk VII run completed on GitHub Actions with Node 22. Validation reported **LEGAL**: 106.5/115 lb, 18/18 motors, 755/756 in² footprint, 4.20 m/s top speed, 9.7 m/s² maximum acceleration, 8.0 in center of mass, 19.9 m/s maximum shooter exit speed, and a 6.4 s HIGH climb. All four repository tests passed.
+
+### Built-in scorecard (3 matches per scenario)
+
+| Scenario | GPT-6 Mk VII | Opponent | Wins |
+|---|---:|---:|---:|
+| Solo | 97.3 | — | — |
+| With gunner + kitbot vs baselines | 204.7 | 164.3 | 2/3 |
+| Three Mk VII copies vs baselines | 200.3 | 179.0 | 2/3 |
+
+### Direct Sonnet comparison (5 seeds per mode)
+
+| Mode | GPT-6 Mk VII | Emberline (Sonnet 5.6) | Wins |
+|---|---:|---:|---:|
+| 1v1 | 110.4 | 141.8 | 0/5 |
+| 3v3 (three copies each) | 235.4 | 302.2 | 1/5 |
+
+ORE points were 92.4 vs 123.8 in 1v1 and 196.4 vs 263.2 in 3v3. Climb points were 15 vs 15 in 1v1 and 30 vs 30 in 3v3. Autonomous points were 21.4 vs 23.8 in 1v1 and 48.2 vs 57.8 in 3v3. The scorecard's auto category overlaps ORE scoring; these categories must not be added together.
+
+Mk VII regressed against the previous Mk VI direct results: the 3v3 average fell from 269.6 to 235.4 while Sonnet increased from 280.0 to 302.2. The problem was an overly restrictive target predicate: the controller treated midfield targets as not nearby at all when carrying ORE outside the launch zone, causing immediate returns even when an additional pickup was close. The partner scorecard remained strong, but the direct Sonnet comparison did not support keeping that global restriction. All four repository tests passed without reported robot errors.
+
+## Mk VIII iteration changes
+
+- **Separate local-pickup definitions by location:** outside the launch zone, use the Mk VI criterion (any remembered target within 2.4 m) before deciding to return. Inside the launch zone, require a shorter detour (under 2.0 m) to a target also inside the launch zone.
+- **Prevent loaded scoring delay:** when inside the launch zone and there is no short same-zone pickup, hold position to finish valid shots; if the current shot is invalid, use the variable-y return lane.
+- **Keep the Mk VI autonomous policy, slot-owned staged targets, the 0.16 lane cost, five-ORE hopper, drive-through intake and endgame allocation.**
+
+_Mk VIII validation, scorecard, Sonnet duel, and repository tests are pending._
+
 

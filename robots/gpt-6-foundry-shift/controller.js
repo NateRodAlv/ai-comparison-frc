@@ -330,7 +330,12 @@ export default function createController() {
     const target = chooseOre(api);
     const targetDistance = target ? dist(target, p) : Infinity;
     const inLaunchZone = p.x < TUNE.fireZone;
-    const hasNearbyTarget = target && target.x < TUNE.fireZone && targetDistance < 2.0;
+    // Outside the launch zone, a nearby midfield piece may be worth a
+    // quick pickup before returning. Inside it, only short same-zone detours
+    // are allowed so carried ORE is not stranded while a distant target is chased.
+    const hasNearbyTarget = target && targetDistance < 2.4;
+    const hasNearbyLaunchTarget = target &&
+      target.x < TUNE.fireZone && targetDistance < 2.0;
     const autonomous = api.phase() === 'auto';
 
     if (s.ore >= api.robot.oreCapacity) {
@@ -348,9 +353,10 @@ export default function createController() {
       return;
     }
 
-    if (s.ore > 0 && inLaunchZone && !hasNearbyTarget) {
-      // Only collect-and-shoot when the next pickup is a short detour wholly
-      // inside the launch zone. Otherwise finish the shots already loaded.
+    if (s.ore > 0 && inLaunchZone && !hasNearbyLaunchTarget) {
+      // In the launch zone, only collect-and-shoot when the next pickup is a
+      // short detour wholly inside the launch zone. Otherwise finish the
+      // shots already loaded.
       if (shot.valid) api.drive(0, 0, 0);
       else returnToLaunchLane(api);
       return;

@@ -16,9 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate Foundry Shift Mk VII
+      - name: Validate Foundry Shift Mk VIII
         run: node tools/validate.mjs gpt-6-foundry-shift --weights
-      - name: Run Foundry Shift Mk VII scorecard
+      - name: Run Foundry Shift Mk VIII scorecard
         run: node tools/bench.mjs gpt-6-foundry-shift --matches 3
       - name: Direct head-to-head against Sonnet 5.6
         run: |
