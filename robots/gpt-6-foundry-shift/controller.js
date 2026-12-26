@@ -276,7 +276,7 @@ export default function createController() {
   function cycle(api) {
     const s = api.sensors();
     const p = api.pose();
-    api.limitAccel(Math.min(5.5, s.safeAccel));
+    api.limitAccel(Math.min(8.0, s.safeAccel));
     updateOreMemory(api);
     api.intake(s.ore < api.robot.oreCapacity);
 
