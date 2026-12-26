@@ -16,7 +16,7 @@ These are planning estimates, not measured benchmark results. They include trave
 |---|---:|---:|---:|---|
 | Leave starting area, auto | 3 | 1–3 s | 1.0–3.0 for the leave action | Must |
 | FURNACE ORE, auto | 4 per ORE | 2–4 s for a preload shot | 1.0–2.0 | Must |
-| FURNACE ORE, teleop | 2 per ORE | 17–22 s observed for a 4–5 ORE collect/return/shoot cycle | 0.36–0.63 | Must |
+| FURNACE ORE, teleop | 2 per ORE | 17–22 s observed for a 4–5 ORE collect/return/shoot cycle | 0.36–0.59 | Must |
 | Heated FURNACE ORE, teleop | 3 per ORE after 4 alliance crates | Estimate 17–22 s for a 3–5 ORE cycle | 0.41–0.88 | Must exploit when partner enables it |
 | SMELTER ORE, auto / teleop | 2 / 1 per ORE | 5–8 s for a short dump cycle | 0.13–0.40 | Fallback only |
 | ANVIL level 1 crate | 5 auto / 3 teleop | 5–8 s per placed crate | 0.38–1.0 | Partner specialist |
