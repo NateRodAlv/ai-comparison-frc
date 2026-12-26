@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKYFORGE: AI FRC Robot Simulator</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<header id="top">
+  <div class="brand">SKYFORGE <a href="docs.html" target="_blank">Docs</a></div>
+  <div id="scoreboard" hidden>
+    <div class="side blue"><span id="sbBlue">0</span><small id="sbBlueInfo"></small></div>
+    <div class="clock"><span id="sbClock">0:15</span><small id="sbPhase">AUTO</small></div>
+    <div class="side red"><span id="sbRed">0</span><small id="sbRedInfo"></small></div>
+  </div>
+  <div id="controls" hidden>
+    <button id="btnPause">Pause</button>
+    <select id="speed" title="Simulation speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select>
+    <select id="camMode" title="Camera (V)"><option value="broadcast">Broadcast</option><option value="top">Top down</option><option value="chase">Chase</option><option value="station">Driver station</option></select>
+    <button id="btnMenu">Menu</button>
+  </div>
+</header>
+
+<main id="menu" class="panel">
+  <h1>SKYFORGE</h1>
+  <p class="sub">A custom FRC game for comparing AI-designed robots. <a href="docs.html?page=docs/GAME_MANUAL.md">Game manual</a> · <a href="docs.html?page=docs/ROBOT_DESIGN_GUIDE.md">Design a robot</a></p>
+  <div class="tabs" id="modes">
+    <button data-mode="practice" class="on">Drive solo</button>
+    <button data-mode="alliance">Drive with AI</button>
+    <button data-mode="ai">AI match</button>
+    <button data-mode="inspect">Inspect robot</button>
+  </div>
+  <p id="modeHelp" class="hint"></p>
+  <div id="lineup"></div>
+  <div class="row" id="matchOpts">
+    <label>Seed <input id="seed" type="number" value="1" min="0"></label>
+    <label class="check"><input id="showPaths" type="checkbox"> Show planned paths</label>
+    <label class="check" id="assistWrap"><input id="assist" type="checkbox" checked> Driver assist</label>
+  </div>
+  <button id="btnStart" class="primary">Start match</button>
+  <details id="importer">
+    <summary>Import a robot (robot.json + controller.js)</summary>
+    <p class="hint">Robot code runs in your browser. Only import code you have read or trust.</p>
+    <input type="file" id="files" multiple accept=".json,.js">
+    <div id="importMsg" class="hint"></div>
+  </details>
+  <div id="loadErrors" class="err"></div>
+</main>
+
+<aside id="inspector" class="panel" hidden>
+  <h2 id="insName"></h2>
+  <div id="insStats"></div>
+  <div class="toggles">
+    <label><input type="checkbox" data-t="intake"> Intake</label>
+    <label><input type="checkbox" data-t="elevator"> Elevator</label>
+    <label><input type="checkbox" data-t="climb"> Climb</label>
+    <label><input type="checkbox" data-t="spin"> Spin</label>
+    <label><input type="checkbox" data-t="bumpers" checked> Bumpers</label>
+    <label><input type="checkbox" data-t="frusta"> Camera FOV</label>
+  </div>
+  <button id="insBack">Back to menu</button>
+</aside>
+
+<div id="vision" class="panel" hidden>
+  <div class="vhead"><button id="visPrev">‹</button><span id="visName"></span><button id="visNext">›</button></div>
+  <div id="visCams"></div>
+  <div id="telemetry"></div>
+</div>
+<div id="feed" hidden></div>
+<div id="keys" class="panel" hidden></div>
+<div id="result" class="panel" hidden></div>
+<script type="module" src="src/ui/app.js"></script>
+</body>
+</html>
