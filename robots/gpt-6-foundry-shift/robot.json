@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "name": "Foundry Shift (GPT-6)",
+  "team": 6606,
+  "author": "OpenAI GPT-6",
+  "summary": "Hybrid ORE/CRATE flex scorer with a limited-arc turret, mixed-piece intake, compact elevator and LOW climb.",
+  "color": "#36a6a0",
+  "preload": "ore",
+  "frame": { "length_in": 27, "width_in": 28, "height_in": 23 },
+  "drivetrain": {
+    "type": "swerve",
+    "module": "maxswerve",
+    "motor": "krakenX44",
+    "ratio": 7.5,
+    "wheel_diameter_in": 4,
+    "wheel": "nitrile",
+    "current_limit_a": 60
+  },
+  "intake": {
+    "pieces": ["ore", "crate"],
+    "width_in": 16,
+    "extension_in": 7,
+    "motor": "krakenX44",
+    "motors": 1
+  },
+  "hopper": { "ore_capacity": 2, "dump_height_in": 20 },
+  "shooter": {
+    "type": "dual",
+    "motor": "krakenX60",
+    "motors": 2,
+    "gear_ratio": 1.4,
+    "wheel_diameter_in": 4,
+    "flywheel_inertia_kgm2": 0.0015,
+    "hood_min_deg": 45,
+    "hood_max_deg": 76,
+    "exit_height_in": 22,
+    "turret_range_deg": 270
+  },
+  "elevator": {
+    "motor": "krakenX60",
+    "motors": 1,
+    "stages": 2,
+    "max_height_in": 71,
+    "ratio": 20,
+    "drum_diameter_in": 1.75,
+    "reach_in": 10
+  },
+  "climber": {
+    "max_level": 1,
+    "motor": "krakenX44",
+    "motors": 1,
+    "ratio": 80,
+    "drum_diameter_in": 1.25,
+    "hook_height_in": 43
+  },
+  "cameras": [
+    { "name": "front", "x_in": 10, "y_in": 0, "z_in": 22, "yaw_deg": 0, "pitch_deg": -23, "hfov_deg": 95 },
+    { "name": "rear-left", "x_in": -10, "y_in": 10, "z_in": 21, "yaw_deg": 130, "pitch_deg": -22, "hfov_deg": 95 },
+    { "name": "rear-right", "x_in": -10, "y_in": -10, "z_in": 21, "yaw_deg": -130, "pitch_deg": -22, "hfov_deg": 95 }
+  ]
+}
