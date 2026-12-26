@@ -1,0 +1,13 @@
+{
+  "name": "skyforge-frc-sim",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "test": "node tests/run.mjs",
+    "validate": "node tools/validate.mjs",
+    "match": "node tools/match.mjs",
+    "bench": "node tools/bench.mjs"
+  }
+}
