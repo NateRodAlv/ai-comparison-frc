@@ -3,7 +3,7 @@
   "name": "Foundry Shift Mk II (GPT-6)",
   "team": 6606,
   "author": "OpenAI GPT-6",
-  "summary": "High-throughput ORE specialist with a five-ball magazine, 300-degree turret, single-roller intake and HIGH climb.",
+  "summary": "High-throughput ORE specialist with a five-ball magazine, dual-roller intake, 330-degree turret and HIGH climb.",
   "color": "#36a6a0",
   "preload": "ore",
   "frame": { "length_in": 27.5, "width_in": 27.5, "height_in": 23 },
