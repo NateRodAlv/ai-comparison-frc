@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKYFORGE docs</title>
+<style>
+  body { margin: 0; background: #14161c; color: #e3e6ee; font: 15px/1.6 system-ui, sans-serif; }
+  nav { position: sticky; top: 0; background: #1d2029; padding: 10px 16px; display: flex; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid #343844; }
+  a { color: #8cc4ff; } main { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+  table { border-collapse: collapse; display: block; overflow-x: auto; } td, th { border: 1px solid #3a3f4c; padding: 4px 9px; text-align: left; }
+  pre { background: #0d0e12; padding: 12px; border-radius: 8px; overflow-x: auto; } code { background: #0d0e12; padding: 1px 4px; border-radius: 4px; font-size: 13px; }
+  pre code { padding: 0; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">&larr; Simulator</a>
+  <a href="docs.html?page=docs/GAME_MANUAL.md">Game manual</a>
+  <a href="docs.html?page=docs/ROBOT_DESIGN_GUIDE.md">Design guide</a>
+  <a href="docs.html?page=docs/DESIGN_PRINCIPLES.md">Principles and resources</a>
+  <a href="docs.html?page=docs/AI_PROMPT.md">AI prompt</a>
+</nav>
+<main id="doc">Loading…</main>
+<script type="module">
+  import { marked } from './vendor/marked.esm.js';
+  const q = new URLSearchParams(location.search).get('page') || 'README.md';
+  // only markdown files from this site
+  const page = /^(README\.md|docs\/[\w.-]+\.md|robots\/[\w-]+\/DESIGN\.md)$/.test(q) ? q : 'README.md';
+  const el = document.getElementById('doc');
+  try {
+    const res = await fetch(page);
+    if (!res.ok) throw new Error(res.status);
+    el.innerHTML = marked.parse(await res.text());
+    const dir = page.includes('/') ? page.slice(0, page.lastIndexOf('/') + 1) : '';
+    for (const a of el.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href');
+      if (!/^https?:/.test(href) && href.endsWith('.md')) a.href = `docs.html?page=${href.startsWith('docs/') || href.startsWith('robots/') ? href : dir + href}`;
+    }
+  } catch (e) { el.textContent = `Could not load ${page} (${e.message}).`; }
+</script>
+</body>
+</html>
