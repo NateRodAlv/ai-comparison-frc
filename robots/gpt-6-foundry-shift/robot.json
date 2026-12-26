@@ -21,20 +21,20 @@
     "width_in": 22.5,
     "extension_in": 10,
     "motor": "krakenX44",
-    "motors": 1
+    "motors": 2
   },
   "hopper": { "ore_capacity": 5, "dump_height_in": 20 },
   "shooter": {
     "type": "dual",
     "motor": "krakenX60",
-    "motors": 3,
+    "motors": 2,
     "gear_ratio": 1.3,
     "wheel_diameter_in": 4.5,
     "flywheel_inertia_kgm2": 0.0025,
     "hood_min_deg": 45,
     "hood_max_deg": 76,
     "exit_height_in": 22,
-    "turret_range_deg": 300,
+    "turret_range_deg": 330,
     "dual_feed": true
   },
   "climber": {
