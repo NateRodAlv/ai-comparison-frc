@@ -1,8 +1,9 @@
-name: Temporary GPT-6 Foundry Shift tuning verification
+name: Temporary GPT-6 Foundry Shift Mk II verification
 on:
   push:
     branches: [main]
     paths:
+      - "robots/gpt-6-foundry-shift/**"
       - ".github/workflows/foundry-debug.yml"
 jobs:
   verify:
