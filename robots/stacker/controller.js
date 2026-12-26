@@ -16,7 +16,7 @@ export default function createController() {
     return true;
   }
 
-  function fetch(api) {
+  function getCrate(api) {
     api.intake(true); api.elevator(0.3);
     const p = api.pose(), F = api.field;
     if (api.sensors().elevatorHeight > 0.7) { api.driveTo(Math.min(p.x, 2.7), p.y, 0, { maxSpeed: 1 }); return; }
@@ -36,7 +36,7 @@ export default function createController() {
 
   function step(api) {
     if (api.sensors().hasCrate) { api.intake(false); if (!place(api)) api.driveRobot(0, 0, 0); }
-    else fetch(api);
+    else getCrate(api);
   }
 
   return {
