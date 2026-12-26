@@ -3,13 +3,12 @@
 import { wrap } from '../sim/constants.js';
 
 export function createDriver(getInput, opts) {
-  const st = { intake: true, level: 2, fieldOriented: true, climb: false, input: null };
+  const st = { level: 2, fieldOriented: true, climb: false, input: null };
   return {
     state: st,
     // called once per rendered frame: edge-triggered buttons
     poll() {
       const i = (st.input = getInput());
-      if (i.toggleIntake) st.intake = !st.intake;
       if (i.climb) st.climb = !st.climb;
       if (i.fieldToggle) st.fieldOriented = !st.fieldOriented;
       if (i.level != null) st.level = i.level;
@@ -26,7 +25,7 @@ export function createDriver(getInput, opts) {
       api.limitAccel(opts.assist() ? s.safeAccel : Infinity);
       if (R.drivetrain === 'swerve' && st.fieldOriented) api.drive(vx, vy, om);
       else api.driveRobot(vx, vy, om);
-      api.intake(st.intake && !i.shoot);
+      api.intake(i.intake);
       let elev = st.level >= 0 && s.hasCrate ? F.anvil.levels[st.level] : 0.3;
       if (i.eject) api.outtake();
       if (i.shoot && R.shooter) {

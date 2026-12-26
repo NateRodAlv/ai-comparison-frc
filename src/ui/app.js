@@ -134,13 +134,13 @@ function start() {
     name.scale.set(1.5, 0.25, 1); name.position.z = 1.35; m.root.add(name); m.nameTag = name;
     scene.add(m.root); return m;
   });
-  Object.assign(driver.state, { intake: true, climb: false, level: 2, drop: false, input: null });
+  Object.assign(driver.state, { climb: false, level: 2, drop: false, input: null });
   input.clear();
   watched = 0; accumulator = 0; paused = false;
   $('btnPause').textContent = 'Pause';
   setupVision();
   showUi('match');
-  $('keys').innerHTML = '<b>Drive</b> <kbd>WASD</kbd> · turn <kbd>Q</kbd><kbd>E</kbd> · slow <kbd>Shift</kbd><br><b>Shoot</b> hold <kbd>Space</kbd> · dump/outtake <kbd>G</kbd> · intake <kbd>I</kbd><br><b>Crate</b> level <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> (<kbd>0</kbd> stow) · hold <kbd>F</kbd> place · <kbd>X</kbd> release<br><b>Climb</b> <kbd>C</kbd> · field/robot drive <kbd>O</kbd> · view <kbd>V</kbd> · pause <kbd>P</kbd><br>Gamepads work too.';
+  $('keys').innerHTML = '<b>Drive</b> <kbd>WASD</kbd> · turn <kbd>J</kbd><kbd>L</kbd> · slow <kbd>E</kbd><br><b>Intake</b> hold <kbd>Shift</kbd> · shoot hold <kbd>Space</kbd>/<kbd>K</kbd> · outtake <kbd>O</kbd><br><b>Crate</b> level <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · stow <kbd>Q</kbd> · hold <kbd>F</kbd> place · <kbd>X</kbd> release<br><b>Climb</b> <kbd>C</kbd> · field/robot drive <kbd>R</kbd> · view <kbd>V</kbd> · pause <kbd>P</kbd><br>Gamepad: LT intake, RT shoot, sticks drive and turn.';
   setCamera(driverIndex >= 0 ? 'station' : 'broadcast');
   $('btnStart').blur(); document.activeElement?.blur();
 }
@@ -207,7 +207,7 @@ function drawVision() {
   }
   const a = match.agents[watched], r = a.robot;
   $('telemetry').textContent = `ore ${r.ore}/${r.spec.capacity}  crate ${r.crate}  rpm ${r.rpm.toFixed(0)}  elev ${r.elevH.toFixed(2)} m\nbattery ${r.battery.toFixed(1)} V  speed ${Math.hypot(r.vx, r.vy).toFixed(1)} m/s${r.tipped ? '  TIPPED!' : ''}${r.climb ? `  climb L${r.climbLevel}` : ''}`
-    + (watched === driverIndex ? `\nintake ${driver.state.intake ? 'ON' : 'off'}  level ${driver.state.level >= 0 ? driver.state.level + 1 : 'stow'}  ${driver.state.fieldOriented ? 'field' : 'robot'}-oriented` : '')
+    + (watched === driverIndex ? `\nintake ${driver.state.input?.intake ? 'ON' : 'off (hold Shift)'}  level ${driver.state.level >= 0 ? driver.state.level + 1 : 'stow'}  ${driver.state.fieldOriented ? 'field' : 'robot'}-oriented` : '')
     + (a.error ? `\nCODE ERROR ${a.error}` : a.logs.length ? `\n> ${a.logs[a.logs.length - 1]}` : '');
 }
 $('visPrev').addEventListener('click', (e) => { watched = (watched + match.agents.length - 1) % match.agents.length; setupVision(); e.target.blur(); });
