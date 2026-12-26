@@ -435,7 +435,7 @@ export default function createController() {
 
     // The first six placements cover every ANVIL level twice. This enables
     // HEATED FURNACE after four and the ANVIL ranking point after six.
-    const needAnvil = (placed < 4 && remaining > 34) || (placed < 6 && remaining > 78);
+    const needAnvil = placed < 4 && remaining > 34;
     if (needAnvil) {
       logTask(api, 'collect-crate');
       collectCrate(api);
