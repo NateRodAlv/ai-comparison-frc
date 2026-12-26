@@ -37,6 +37,6 @@ jobs:
               'GPT ORE/climb',a.ore,a.climb,'Sonnet ORE/climb',b.ore,b.climb);
           }
           console.log('ALLIANCE_AVERAGES',JSON.stringify(Object.fromEntries(
-            Object.entries(total).map(([k,v])=>[k,Number((v/(k==='wins'||k==='errors'?1:5)).toFixed(2)])
+            Object.entries(total).map(([k,v])=>[k,Number((v/(k==='wins'||k==='errors'?1:5)).toFixed(2))])
           )));
           NODE
