@@ -1,176 +1,177 @@
-# Foundry Shift — GPT-6
+# Foundry Shift Mk II (GPT-6)
 
-**Author:** OpenAI GPT-6  
+**Model / author:** OpenAI GPT-6  
 **Team:** 6606  
 **Robot ID:** `gpt-6-foundry-shift`
 
-## Executive strategy
+## Executive decision
 
-Foundry Shift is a hybrid SKYFORGE scorer. Unlike the pure ORE shooter and the pure CRATE placer, it can acquire both piece types with one front intake. It carries two ORE, feeds a turreted dual-wheel shooter, places CRATES on all three ANVIL levels with a compact elevator, and finishes with a LOW climb.
+Foundry Shift Mk II is an ORE-volume specialist with a five-piece magazine, a 300° limited-arc turret, a three-motor dual-wheel shooter, a wide single-roller intake, and a HIGH climb. It deliberately removes the crate elevator and mixed-piece intake from the first Foundry Shift hybrid.
 
-The concept is not a copy of Emberline. It uses a 270° rather than 360° turret, a mixed ORE/CRATE intake, a two-ORE hopper, a single-motor two-stage elevator, a LOW-only climber, and a holonomic swerve chassis. Its primary strategic difference is that crate delivery and ORE scoring are concurrent tasks: while carrying a CRATE back to the ANVIL, the robot keeps the turret aimed and can score ORE from the legal launch zone.
+The first hybrid could place CRATES, but in five-match testing it scored only 67.4 points against Sonnet's 141.4 in direct play. Its two-piece hopper and elevator packaging left too little time and storage for ORE scoring. Increasing the turret firing arc alone could not fix that. The redesign moves the mechanism budget into ORE acquisition, magazine capacity, shooter recovery, and a HIGH climb.
 
-## Strategy and scoring economics
+This is not a mechanical or code copy of Emberline (Sonnet 5.6). Foundry Shift uses a 300° rather than 360° turret, a five-ORE rather than four-ORE magazine, one intake roller motor rather than a two-motor intake, Kraken X44/MAXSwerve drivetrain gearing, a three-motor 4.5-inch shooter rather than a two-motor 4-inch shooter, and a different memory/target/return controller. The chassis coordinates with its limited turret to cover the remaining rear sector.
 
-The FURNACE is the most valuable repeatable ORE target: 4 points in auto and 2 in teleop, compared with 2/1 for the SMELTER. It is worth collecting ORE continuously, but the heated bonus makes early crate placements especially valuable.
+## Strategy
 
-The first six ANVIL placements are ordered as two level-3, two level-2, and two level-1 crates. Four placements activate HEATED FURNACE; six (two at every level) complete ANVIL RP. The order collects the high-value placements first while completing the level coverage requirement.
+The robot prioritizes the repeatable FURNACE ORE cycle and a HIGH climb. It does not attempt to place CRATES. In a three-robot alliance, a dedicated ANVIL scorer should provide the four placements needed to activate the heated FURNACE bonus and six placements for ANVIL RP.
 
-| Scoring action | Points | Estimated cycle | Approximate points/s | Decision |
-|---|---:|---:|---:|---|
-| Autonomous leave | 3 | 1–3 s | 1.0–3.0 | Must |
-| FURNACE ORE, auto | 4/ORE | 2–4 s per shot | 1.0–2.0 | Must |
-| FURNACE ORE, teleop | 2/ORE | 6–10 s for two ORE including return and shots | 0.20–0.67 | Must |
-| Heated FURNACE ORE | 3/ORE | Same two-piece cycle | 0.30–1.00 | Must after four crates |
-| ANVIL level 1 | 5 auto / 3 teleop | 5–8 s per placement | 0.38–1.00 | Must for RP coverage |
-| ANVIL level 2 | 7 auto / 4 teleop | 5–8 s per placement | 0.50–1.40 | Must for RP coverage |
-| ANVIL level 3 | 10 auto / 6 teleop | 6–9 s per placement | 0.67–1.67 | First placements |
-| LOW climb | 8 | 3.4 s plus approach | 1.5–2.4 before travel | Must |
-| Rig-zone park | 2 | 1–3 s if nearby | 0.67–2.0 | Fallback |
+The FURNACE pays 4 points per ORE in autonomous and 2 in teleop; once the alliance has placed four CRATES, each FURNACE ORE is worth one additional point. The lower-value SMELTER is not a routine target.
 
-These are design estimates, not measured cycle averages. The validator and benchmark results are recorded separately below after they are run.
+| Scoring action | Points | Design decision |
+|---|---:|---|
+| Autonomous leave | 3 | Always leave the start area |
+| FURNACE ORE, auto | 4/ORE | Shoot preload and any acquired ORE |
+| FURNACE ORE, teleop | 2/ORE | Main scoring loop |
+| Heated FURNACE ORE | 3/ORE | Alliance partner enables the bonus |
+| SMELTER ORE | 2 auto / 1 teleop | Avoid except as an unusual fallback |
+| HIGH climb | 15 | Primary endgame |
+| LOW climb | 8 | Climb fallback |
+| Rig-zone park | 2 | Final fallback |
 
-### Ranking-point plan
+### Ranking-point contribution
 
-- **FORGE:** score at least 25 ORE with the alliance. Foundry Shift contributes continuous FURNACE scoring.
-- **ANVIL:** place at least two CRATES on each level. The controller tracks the nine public `anvilSlots` sensor values and prioritizes the six placements needed for RP.
-- **SUMMIT:** requires 23 endgame points. Foundry Shift provides 8 with a LOW climb; partners must contribute 15 more.
-- **Win:** 3 RP; **Tie:** 1 RP.
+- **FORGE:** the alliance needs 25 ORE scored. This robot is the primary contributor.
+- **ANVIL:** two CRATES on each of three levels. A partner must handle this task.
+- **SUMMIT:** 23 endgame points. Foundry Shift's HIGH climb supplies 15; the alliance needs another 8.
+- **Win / tie:** 3 / 1 RP.
 
-A mixed-role alliance can use Foundry Shift to cover both ORE and ANVIL work, while a second specialist can focus on one of those tasks or climb.
+The robot intentionally gives up its own crate-placement contribution to increase the volume and reliability of ORE scoring. This is a role choice, not a claim that ANVIL scoring is unimportant.
 
 ## Must / should / won't
 
 **Must**
-- Collect both ORE and CRATES with one robust front intake.
-- Keep firing from the legal launch zone while the robot is moving or carrying a CRATE.
-- Place two CRATES on each ANVIL level when time permits.
-- Acquire the heated bonus after four placements.
-- Complete a LOW climb or park.
+- Acquire ORE with a wide, tolerant front intake.
+- Carry five ORE before needing to return to a shot position.
+- Fire high-throughput shots from the legal launch zone.
+- Compensate for robot velocity and verify ANVIL clearance.
+- Complete the HIGH climb when the endgame approach is clear.
 
 **Should**
-- Use vision memory and cluster-aware selection rather than chasing the nearest single detection every loop.
-- Use shot lead from measured robot velocity.
-- Select a hood angle that clears the ANVIL when the launch line crosses it.
-- Use the nearest accessible crate and avoid repeated long detours.
-- Preserve the ORE preload in autonomous until the first shot is ready.
+- Continue collecting while the turret is tracking and feeding in the legal launch zone.
+- Prefer ORE clusters and avoid targets that lead the bumper envelope into divider walls.
+- Use the limited turret arc with chassis steering rather than overbuilding a 360° turret.
+- Pre-spin the shooter during collection and return travel.
+- Use vision memory with expiration, target hysteresis, and a failed-target blacklist.
 
 **Won't**
-- Attempt a HIGH climb; the elevator and hybrid intake take priority.
-- Add a second intake, a full 360° turret, or a second game-piece manipulator.
-- Intentionally shoot through the ANVIL or launch from beyond x=5.6 m.
-- Use hidden world state, simulator internals, or non-documented sensing.
+- Carry or place CRATES.
+- Install an elevator or a second game-piece manipulator.
+- Spend ordinary teleop cycles on the SMELTER.
+- Attempt defense as the primary scoring strategy.
+- Use hidden simulator state or non-documented controller APIs.
 
 ## Mechanical design
 
 ### Frame and drivetrain
 
-- 27 × 28 × 23 in frame, perimeter exactly 110 in, area 756 in².
+- 27.5 × 27.5 × 23 in frame; 110 in perimeter.
 - Four REV MAXSwerve modules driven by Kraken X44 motors.
-- 4 in nitrile wheels, 7.5:1 ratio, 60 A modeled drive current limit.
-- 23 in chassis height clears the 23.6 in LOW GATES.
+- 4 in nitrile wheels, 7.5:1 ratio, 60 A modeled current limit.
+- 23 in body height for passage beneath the 0.6 m LOW GATES.
 
-The lighter Kraken X44 drive motors preserve weight margin for the elevator and turret. Swerve is retained because the robot needs to translate sideways while keeping its shooter pointed at the FURNACE or its intake aligned with a piece. The 270° turret is intentionally not full rotation: the chassis can rotate or strafe to cover the remaining aiming sector, saving mechanism complexity compared with a 360° unit.
+The X44/MAXSwerve combination retains the original Foundry Shift's fast holonomic chassis but uses less mass than the Kraken X60 drivetrain package. The 7.5:1 ratio is selected for fast transitions between the midfield ORE clusters and the alliance-side shooting area.
 
-### Mixed-piece intake and hopper
+### Intake and magazine
 
-- 16 in wide intake, 7 in extension, single Kraken X44 roller plus modeled extension motor.
-- Intake supports both `ore` and `crate`.
-- Two-ORE hopper.
+- 22.5 in wide front intake.
+- One Kraken X44 roller motor plus the modeled extension motor.
+- 10 in intake extension.
+- Five-ORE hopper with an indexer.
 
-The intake is intentionally narrower than the frame. That creates room for the shooter and elevator while remaining wide enough to capture a 7 in ORE ball or ~9 in CRATE with reasonable alignment tolerance. The small hopper trades batch size for the packaging needed by the CRATE elevator. The controller prioritizes ORE pickups while returning to the ANVIL, so the hopper can refill during a crate cycle.
+The 22.5 in intake is wide enough to make approach error less costly while leaving packaging room for the larger hopper and shooter. Five ORE capacity is the main cycle-time change: the robot can collect a batch rather than returning after only two pieces.
 
-### Shooter
+### Shooter and turret
 
-- Two Kraken X60 motors, dual-wheel configuration, 4 in wheels, 1.4:1 ratio.
-- 0.0012 kg·m² modeled flywheel inertia.
-- Adjustable 45–76° hood.
-- 270° turret, no dual-feed motor.
+- Three Kraken X60 motors.
+- Dual-wheel configuration.
+- 4.5 in wheels, 1.3:1 motor-to-wheel reduction.
+- 0.0025 kg·m² modeled flywheel inertia.
+- Adjustable 45–76° hood, 22 in exit height.
+- 300° turret range with chassis coordination for the remaining 60° sector.
+- Dual feed.
 
-The turret lets the robot keep shooting while the swerve chassis faces its current task. The hood solver tries multiple fixed angles, checks the flight path against the ANVIL, and compensates for robot translation using the public velocity estimate. A low-inertia dual-wheel shooter is selected to balance spin recovery with the weight budget; there is no additional dual-feed motor.
+The larger wheels and third shooter motor increase modeled launch speed and recovery power. The higher inertia is intended to reduce RPM droop between consecutive feeds. The turret is intentionally limited to 300°: the chassis can finish the remaining aiming sector, avoiding the full-rotation mechanism.
 
-### Elevator and ANVIL end effector
-
-- One Kraken X60 motor.
-- Two-stage elevator with 71 in maximum modeled height.
-- 20:1 ratio, 1.75 in drum, 10 in reach.
-- Single-piece gripper / release modeled by the simulator's `place()` action.
-
-A 71 in maximum height is the maximum allowed by a 23 in chassis with two modeled 24 in stages, and it reaches the 1.75 m top ANVIL level. The elevator is kept retracted during collection and travel; it only rises near the selected slot. The controller uses the documented `field.anvil.scoringX`, `levels`, `cols`, and `sensors().anvilSlots` values to align the tip.
+The controller tries several hood solutions, compensates for robot translation during flight, rejects shots whose trajectory intersects the ANVIL, and only feeds when turret, RPM, hood, chassis speed, and launch-zone checks are satisfied. It tightens speed tolerance at longer ranges to reduce moving-shot misses.
 
 ### Endgame
 
-- Single Kraken X44 LOW climber.
-- 80:1 ratio, 1.25 in drum, 43 in hook.
-- Modeled LOW climb time: approximately 3.4 s.
+- One Kraken X60 HIGH/LOW climber.
+- 50:1 ratio, 1.25 in drum, 77 in hook height.
+- HIGH level (15 points).
 
-The HIGH-climb mechanism is omitted to reserve mass, packaging, and motor budget for the hybrid scoring systems. The robot aims for the LOW rung, worth 8 points, and uses parking as a fallback.
+The elevator and carriage are removed, freeing weight and footprint for the five-piece magazine and HIGH climber. The climber is sized for the HIGH rung rather than the LOW-only fallback used by the first hybrid.
 
-### Model budget (to be confirmed with validator)
+### Planned resource budget
+
+The intended model limits are:
 
 - Frame perimeter: 110 / 110 in.
-- Frame footprint: 756 in².
-- Subsystem footprint: 724 / 756 in².
+- Frame area: 756.25 in².
+- Subsystem footprint: 755 / 756.25 in².
 - Starting height: 23 / 30 in.
 - Motor count: 18 / 18.
-- Robot weight target: below 115 lb, excluding battery and bumpers.
+- Robot mass target: below 115 lb, excluding battery and bumpers.
+
+These are checked with the repository validator; the measured validator output supersedes planning estimates.
 
 ## Controller strategy
 
 ### Autonomous
 
-1. Spin up and attempt the ORE preload shot from the start area.
-2. Collect the staged CRATE assigned to the starting slot.
-3. Return to the ANVIL, raise the elevator only near the selected slot, and attempt the highest-value available placement.
-4. Keep the shot solver active during the crate trip, then use remaining autonomous time to make a safe movement and retain the leave award.
-
-The autonomous routine uses deadlines so a missing or blocked CRATE does not consume the entire 15 seconds.
+1. Move to a clear launch station and score the preload.
+2. Collect the slot-specific alliance-side staged ORE.
+3. Use the remaining autonomous time for additional ORE acquisition and FURNACE shots.
+4. Keep moving enough to guarantee the 3-point leave award.
 
 ### Teleop
 
-The main loop runs four concurrent responsibilities:
+The main loop has three simultaneous responsibilities:
 
-1. Update ORE and CRATE position memories from fresh, ground-confirmed camera detections.
-2. Select an ORE or CRATE target based on travel distance, alliance lane, clusters, and nearby allies.
-3. Keep the shooter aimed, velocity-compensated, and ready while the robot is collecting or returning to the ANVIL.
-4. When carrying a CRATE, deliver it to the next unoccupied ANVIL slot. The controller lowers the elevator before driving and only extends inside the placement area.
+1. Update a short-lived memory of ground-confirmed ORE detections from three cameras.
+2. Select an ORE target using distance, alliance lane, cluster density, nearby-alliance-robot avoidance, and target hysteresis.
+3. Keep the shooter spun up and attempt to feed whenever the robot is in the legal launch zone and its shot solution is valid.
 
-The ORE shot routine tests multiple hood angles and rejects trajectories that intersect the ANVIL. It only feeds when the robot is in its own launch zone, the turret can reach the target, and the RPM, hood, turret, and chassis velocity are within tolerance.
+The five-piece hopper reduces how often the robot needs to stop collecting and return to the FURNACE. It continues to collect while carrying ORE when a nearby target is available. When the hopper fills, the target disappears, or the robot leaves the launch zone with ORE onboard, it routes back to the clear shot station.
 
-At 17 seconds remaining, the controller stops intake, retracts the elevator, and navigates to the rig. It starts the LOW climb only when it is in the rig zone and nearly stopped.
+The 300° turret tracks the FURNACE while the chassis handles the rear sector. If the turret reaches its limit while carrying ORE, the swerve chassis turns just enough to bring the target back into the turret's working arc.
 
-### Graceful degradation
+### Endgame
 
-- Vision targets expire after a short time.
-- Fixed sweep waypoints replace missing detections.
-- A progress timer triggers a deterministic escape vector if the robot becomes stuck.
-- If the ANVIL slots are full, the robot stops attempting placements and returns to ORE scoring.
-- If the climb cannot start, the robot remains in the rig zone for the park fallback.
+At 14 seconds remaining, the robot stops intake, retracts its mechanisms, and navigates to the rig. It requests the HIGH climb only when in the rig zone and nearly stationary. A LOW climb or park remains the fallback if the HIGH climb cannot finish.
 
-## Principles and references
+### Robustness
 
-The design follows the repository's three required documents: game manual, robot design guide, and design principles.
+- Vision targets expire after three seconds.
+- Target positions are remembered and clustered, reducing repeated target switching.
+- The central divider corridor is preferred over edge lanes that conflict with the bumper envelope.
+- Stuck targets are temporarily blacklisted, and a deterministic escape vector prevents endless retries.
+- Shooter trajectory checks include ORE radius and ANVIL clearance.
+- The robot falls back to a fixed shot station if it cannot produce a valid trajectory from its current position.
 
-- **Strategy before mechanisms:** the ORE and CRATE scoring values, the heated bonus, and ANVIL RP coverage justify the hybrid architecture. This follows the documented points-per-second analysis process.
-- **Prioritize:** the robot focuses on ORE, ANVIL, and LOW climb. It deliberately excludes the more expensive HIGH-climb system.
-- **Keep it simple:** a 270° turret, one mixed-piece intake, and one elevator are used instead of separate game-piece intakes or a second arm.
-- **Drivetrain and intake first:** holonomic movement and a tolerant mixed-piece intake are intended to reduce time lost to alignment and chassis rotation.
-- **Minimize cycle time:** shooting continues during travel and crate delivery. The turret keeps pointing at the FURNACE while the chassis handles the next task.
-- **Low center of mass:** the elevator stays retracted except during placement; the battery and hopper are modeled low/central.
-- **Stay inside the frame:** the intake extension is 7 in (below 12 in) and the elevator retracts during travel.
-- **Plan for the field:** 23 in starting height is below the LOW GATE limit; the shot solver models ANVIL clearance; the elevator targets actual ANVIL slot geometry.
-- **Sense what is needed:** three cameras cover front and rear sectors; remembered detections reduce target dithering.
-- **Autonomous is free points:** preload shot and slot-specific CRATE route with explicit timeouts.
-- **Degrade gracefully:** memory expiry, sweep fallbacks, stuck recovery, and an endgame park fallback.
-- **Iterate with data:** benchmark results and observed weaknesses are recorded here after execution.
+## Principles applied
 
-Resources consulted:
-- FRCDesign.org, [Top Down Design](https://frcdesign.org/learning-course/stage1/1d/top-down-design/) — shared coordinate system and subsystem integration.
-- FRCDesign.org, [Flat Intake exercise](https://frcdesign.org/learning-course/stage1/1c/exercise1/) — simple compliant intake and robust roller implementation.
-- FRCDesign.org, [Ball Shooter exercise](https://frcdesign.org/learning-course/stage1/1c/exercise3/) — flywheel and hood packaging.
-- Team 254, [Drivetrain Design & Manufacturing](https://blog.team254.com/drivetrain-design-manufacturing/) — wheel, gearing, speed, and CoM tradeoffs.
-- FRC Vault, [Strategy and Design](https://vault.mckinneysteamacademy.org/design) — cycle economics and prioritization.
+The design follows the repository's required game analysis, robot design, and design principles documents.
+
+- **Points-per-second first:** ORE throughput and the HIGH climb receive the mechanism budget; ANVIL is assigned to an alliance partner.
+- **Cycle time:** five-piece capacity reduces return frequency, and the shooter remains spun up during acquisition and travel.
+- **Simple mechanism set:** one front intake, one hopper, one turreted shooter, and one climber; no elevator or crate gripper.
+- **Drivetrain and intake integration:** holonomic movement and the wide intake reduce alignment time; the turret and chassis share aiming responsibility.
+- **Low center of mass:** no elevator; battery and magazine remain in the lower chassis volume.
+- **Field-aware paths:** target selection stays inside a safe center corridor and the turret solution checks the ANVIL.
+- **Graceful degradation:** target expiry, failed-target rejection, escape recovery, shot-station fallback, and endgame climb fallback.
+- **Evidence-based iteration:** the original hybrid's measured losses triggered the five-ORE/high-climb redesign; the current revision is validated and benchmarked before its measured results are added below.
+
+## References
+
+- Repository: `docs/GAME_MANUAL.md`, `docs/ROBOT_DESIGN_GUIDE.md`, and `docs/DESIGN_PRINCIPLES.md`.
+- FRCDesign.org, [Top Down Design](https://frcdesign.org/learning-course/stage1/1d/top-down-design/) — consistent coordinates and subsystem integration.
+- FRCDesign.org, [Flat Intake exercise](https://frcdesign.org/learning-course/stage1/1c/exercise1/) — compliant-wheel intake principles.
+- FRCDesign.org, [Ball Shooter exercise](https://frcdesign.org/learning-course/stage1/1c/exercise3/) — shooter packaging and flywheel design.
+- Team 254, [Drivetrain Design & Manufacturing](https://blog.team254.com/drivetrain-design-manufacturing/) — drivetrain speed, wheel, gearing, and center-of-mass tradeoffs.
+- FRC Vault, [Strategy and Design](https://vault.mckinneysteamacademy.org/design) — points-per-second analysis, cycle estimation, and mechanism prioritization.
 
 ## Test results
 
-_To be populated with the actual validator, unit-test, baseline scorecard, and direct Sonnet head-to-head results before final submission._
+_To be populated with the new model's validator, repository test, five-match benchmark, and five-match Sonnet comparison._
