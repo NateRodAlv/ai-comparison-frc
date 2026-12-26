@@ -344,7 +344,17 @@ This is the first tested version to beat Emberline on average score in both mode
 
 ## Mk VIII extended comparison (15 seeds per mode)
 
-_The workflow now runs 15 seeds in each direct Sonnet mode (seed range 700–714). Results will be appended after the extended run completes._
+The 15-seed extended run completed on GitHub Actions with Node 22. Mk VIII remained **LEGAL**, and all four repository tests passed.
+
+| Mode | GPT-6 Mk VIII | Emberline (Sonnet 5.6) | Average margin | Reported GPT win rate |
+|---|---:|---:|---:|---:|
+| 1v1 (15 seeds) | 150.7 | 139.7 | +11.0 | 80% (12/15) |
+| 3v3 (15 seeds) | 283.7 | 275.2 | +8.5 | approximately 50% |
+
+In the extended sample, ORE points averaged 132.7 vs 121.7 in 1v1 and 244.9 vs 237.7 in 3v3. Climb points were 15.0 vs 15.0 in 1v1 and 30.0 vs 29.5 in 3v3. Autonomous category points were 26.5 vs 24.6 in 1v1 and 45.1 vs 52.5 in 3v3. The auto category overlaps ORE scoring and must not be added to ORE points.
+
+The 3v3 win-rate output is rounded to one decimal place by the workflow, so the 0.5 value represents approximately 50% rather than an exact integer win count. The score average remains higher for GPT-6 Mk VIII in both modes, but the team-match advantage is modest and should not be described as a dominant win rate. The extended sample supports Mk VIII as the current best GPT-6 submission in this iteration sequence.
+
 
 
 
