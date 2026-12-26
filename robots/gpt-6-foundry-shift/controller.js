@@ -56,6 +56,7 @@ export default function createController() {
 
   function chooseOre(api) {
     const p = api.pose();
+    const oreCount = api.sensors().ore;
     const lane = [4.8, 4.05, 3.3][api.slot];
     const allies = api.vision.detections('robot').filter((r) => r.team === 'ally' && r.age < 0.4);
     let best = null;
@@ -64,7 +65,8 @@ export default function createController() {
       if (failedTargets.some((q) => dist(q, m) < 0.65)) continue;
       const d = dist(p, m);
       let cost = d + 0.19 * Math.abs(m.y - lane);
-      cost += 0.36 * Math.max(0, m.x - 4.2);
+      cost += 0.55 * Math.max(0, m.x - 4.4);
+      if (oreCount > 0) cost += 0.15 * Math.max(0, m.x - p.x);
       if (oreMemory.some((q) => q !== m && dist(q, m) < 0.85)) cost -= 0.62;
       cost += 0.12 * Math.max(0, Math.abs(m.y - lane) - 1.3);
       if (allies.some((a) => dist(a, m) < 1.1 && dist(a, m) < d - 0.25)) cost += 1.35;
@@ -244,7 +246,7 @@ export default function createController() {
   function collectOre(api) {
     const p = api.pose();
     const target = chooseOre(api);
-    if (target && dist(target, p) < 6.5) {
+    if (target && dist(target, p) < 7.5) {
       oreTarget = target;
       collectAt(api, target);
       return;
@@ -284,7 +286,7 @@ export default function createController() {
     const target = chooseOre(api);
     const targetDistance = target ? dist(target, p) : Infinity;
     const shouldReturn = s.ore > 0 && (
-      s.ore >= api.robot.oreCapacity ||
+      s.ore >= Math.min(4, api.robot.oreCapacity) ||
       (!target || targetDistance > 2.35) && p.x > 5.15 ||
       !shot.valid && p.x < 5.42 && (!target || targetDistance > 1.8)
     );
