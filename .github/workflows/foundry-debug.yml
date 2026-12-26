@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "robots/gpt-6-foundry-shift/**"
       - ".github/workflows/foundry-debug.yml"
 jobs:
   verify:
