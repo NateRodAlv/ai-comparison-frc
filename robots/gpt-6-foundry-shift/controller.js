@@ -3,42 +3,47 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export default function createController() {
-  const SHOT_SPOT = { x: 3.25, y: 4.05, heading: Math.PI };
+  const TUNE = {
+    fireZone: 4.55,
+    maxShotRange: 5.6,
+    collectMemory: 3.2,
+    returnWith: 3,
+    climbAt: 16
+  };
+
   const AUTO_ORE = [
-    { x: 3.0, y: 5.0 },
-    { x: 3.0, y: 3.0 },
-    { x: 3.0, y: 3.0 }
+    [{ x: 3.0, y: 5.0 }, { x: 3.0, y: 3.0 }],
+    [{ x: 3.0, y: 3.0 }, { x: 3.0, y: 5.0 }],
+    [{ x: 3.0, y: 1.6 }, { x: 3.0, y: 3.0 }]
   ];
+
+  // Separate sweep lanes reduce same-alliance target contention.
   const SWEEP = [
-    [{ x: 7.45, y: 4.9 }, { x: 8.25, y: 4.55 }, { x: 7.7, y: 3.65 }, { x: 6.9, y: 4.65 }],
-    [{ x: 7.45, y: 4.05 }, { x: 8.25, y: 4.55 }, { x: 7.7, y: 3.25 }, { x: 6.9, y: 4.65 }],
-    [{ x: 7.45, y: 3.25 }, { x: 8.25, y: 3.8 }, { x: 7.7, y: 4.7 }, { x: 6.9, y: 3.65 }]
+    [{ x: 7.75, y: 6.1 }, { x: 8.25, y: 6.1 }, { x: 8.75, y: 5.3 }, { x: 7.75, y: 6.9 }, { x: 8.25, y: 5.3 }],
+    [{ x: 7.75, y: 3.7 }, { x: 8.25, y: 4.5 }, { x: 8.75, y: 3.7 }, { x: 7.75, y: 2.9 }, { x: 8.25, y: 4.5 }],
+    [{ x: 7.75, y: 2.1 }, { x: 8.25, y: 2.9 }, { x: 8.75, y: 2.1 }, { x: 7.75, y: 1.3 }, { x: 8.25, y: 2.9 }]
   ];
 
   let oreMemory = [];
   let failedTargets = [];
   let oreTarget = null;
-  let targetSince = 0;
   let sweepIndex = 0;
   let nextFeedAt = 0;
   let lastPosition = null;
   let lastProgressTime = 0;
   let escapeUntil = 0;
   let escapeVector = { x: -1, y: 0 };
-  let lastShotLog = -100;
-  let lastSnapshot = -1;
   let lastOre = -1;
+  let lastSnapshot = -1;
 
   function updateOreMemory(api) {
     const now = api.time();
     const p = api.pose();
     for (const d of api.vision.detections('ore')) {
-      if (!d.onGround || d.age > 0.45 || d.distance > 7.5) continue;
-      // Keep valid detections from the full field. Far-side edge targets
-      // are reachable after the controller deliberately crosses the matching
-      // gate lane; the route planner must not treat them as direct approaches.
-      if (d.x < 0.8 || d.x > 10.2 || d.y < 0.55 || d.y > 7.55) continue;
+      if (!d.onGround || d.age > 0.5 || d.distance > 6.5) continue;
+      if (d.x < 0.8 || d.x > 10.2 || d.y < 0.35 || d.y > 7.75) continue;
       if (d.x < 1.15 && Math.abs(d.y - api.field.furnace.y) < 0.7) continue;
+
       const old = oreMemory.find((m) => dist(m, d) < 0.32);
       if (old) {
         old.x = d.x;
@@ -49,28 +54,39 @@ export default function createController() {
         oreMemory.push({ x: d.x, y: d.y, t: now - d.age, area: d.area });
       }
     }
-    oreMemory = oreMemory.filter((m) => now - m.t < 3.0 && dist(m, p) > 0.42);
+
+    oreMemory = oreMemory.filter((m) =>
+      now - m.t < TUNE.collectMemory && dist(m, p) > 0.42
+    );
     if (oreMemory.length > 60) oreMemory = oreMemory.slice(oreMemory.length - 60);
-    failedTargets = failedTargets.filter((m) => now - m.t < 7.0);
+    failedTargets = failedTargets.filter((m) => now - m.t < 6.5);
   }
 
   function chooseOre(api) {
     const p = api.pose();
     const oreCount = api.sensors().ore;
-    const lane = [4.8, 4.05, 3.3][api.slot];
-    const allies = api.vision.detections('robot').filter((r) => r.team === 'ally' && r.age < 0.4);
+    const lane = [6.0, 4.05, 2.1][api.slot];
+    const allies = api.vision.detections('robot')
+      .filter((r) => r.team === 'ally' && r.age < 0.55);
+
     let best = null;
     let bestCost = Infinity;
     for (const m of oreMemory) {
       if (failedTargets.some((q) => dist(q, m) < 0.65)) continue;
       const d = dist(p, m);
-      let cost = d + 0.19 * Math.abs(m.y - lane);
-      cost += 0.55 * Math.max(0, m.x - 4.4);
-      if (oreCount > 0) cost += 0.15 * Math.max(0, m.x - p.x);
-      if (oreMemory.some((q) => q !== m && dist(q, m) < 0.85)) cost -= 0.62;
-      cost += 0.12 * Math.max(0, Math.abs(m.y - lane) - 1.3);
-      if (allies.some((a) => dist(a, m) < 1.1 && dist(a, m) < d - 0.25)) cost += 1.35;
-      if (oreTarget && dist(oreTarget, m) < 0.4) cost -= 0.5;
+      let cost = d + 0.16 * Math.abs(m.y - lane);
+      cost += 0.62 * Math.max(0, m.x - TUNE.fireZone);
+
+      // Once the hopper has a useful load, prefer targets that do not
+      // pull the robot even farther away from its own launch area.
+      if (oreCount > 0) cost += 0.20 * Math.max(0, m.x - p.x);
+      if (oreCount >= 3) cost += 0.18 * Math.max(0, m.x - 4.2);
+
+      const neighbours = oreMemory.filter((q) => q !== m && dist(q, m) < 0.85).length;
+      cost -= Math.min(0.85, neighbours * 0.28);
+      if (allies.some((a) => dist(a, m) < 1.1 && dist(a, m) < d - 0.3)) cost += 1.5;
+      if (oreTarget && dist(oreTarget, m) < 0.4) cost -= 0.48;
+
       if (cost < bestCost) {
         bestCost = cost;
         best = m;
@@ -79,20 +95,25 @@ export default function createController() {
     return best;
   }
 
+  // Check the full ball path through the ANVIL's bounding volume, not only
+  // whether the final goal coordinates are visible from the shooter.
   function clearsAnvil(api, p, dx, dy, shot) {
     const a = api.field.anvil;
     const d = Math.hypot(dx, dy);
     if (d < 0.05) return true;
+
     const th = shot.hoodDeg * Math.PI / 180;
     const horizontal = shot.speed * Math.cos(th);
     if (horizontal <= 0.05) return false;
-    for (let r = 0.08; r < d; r += 0.08) {
+
+    for (let r = 0.06; r < d; r += 0.06) {
       const x = p.x + dx / d * r;
       const y = p.y + dy / d * r;
-      if (Math.abs(x - a.x) <= a.halfX + 0.16 && Math.abs(y - a.y) <= a.halfY + 0.16) {
+      if (Math.abs(x - a.x) <= a.halfX + 0.13 &&
+          Math.abs(y - a.y) <= a.halfY + 0.13) {
         const z = api.robot.shooter.exitHeight + r * Math.tan(th)
           - 9.81 * r * r / (2 * horizontal * horizontal);
-        if (z < a.h + 0.16) return false;
+        if (z < a.h + 0.17) return false;
       }
     }
     return true;
@@ -108,19 +129,22 @@ export default function createController() {
     const rawDistance = Math.hypot(rawX, rawY);
     let solution = null;
 
-    // This larger dual-wheel package can use a high arc over the ANVIL,
-    // while near-side shots select flatter solutions to preserve feed speed.
-    for (const hood of [null, 62, 68, 72, 76]) {
+    // The 4.5-inch dual wheels retain launch-speed margin. Test several
+    // trajectories and choose the first descending shot that clears the rack.
+    for (const hood of [null, 62, 66, 70, 74, 76]) {
       const opts = hood == null ? {} : { hoodDeg: hood };
       let shot = api.solveShot(rawDistance, opts);
       if (!shot) continue;
-      let dx = rawX, dy = rawY;
+
+      let dx = rawX;
+      let dy = rawY;
       for (let i = 0; i < 2; i++) {
         dx = rawX - v.vx * shot.timeOfFlight;
         dy = rawY - v.vy * shot.timeOfFlight;
         shot = api.solveShot(Math.hypot(dx, dy), opts);
         if (!shot) break;
       }
+
       if (shot && shot.descending && clearsAnvil(api, p, dx, dy, shot)) {
         solution = { shot, dx, dy };
         break;
@@ -128,44 +152,40 @@ export default function createController() {
     }
 
     if (!solution) {
-      api.shooter(s.ore > 0 ? 2100 : 0);
+      api.shooter(s.ore > 0 ? 2200 : 0);
       return { valid: false, needsTurn: false, available: false };
     }
 
     const { shot, dx, dy } = solution;
     const bearing = Math.atan2(dy, dx);
-    const half = api.robot.shooter.turretRange / 2 - 0.08;
+    // 355 degrees leaves only a small cable-safe sector; the chassis trims
+    // the remaining angle instead of pausing for a large turret reorientation.
+    const half = api.robot.shooter.turretRange / 2 - 0.025;
     const rawTurret = wrap(bearing - p.heading);
     const turret = clamp(rawTurret, -half, half);
     api.shooter(shot.rpm, shot.hoodDeg, turret);
 
-    const turretCanReach = Math.abs(rawTurret) < half - 0.04;
+    const turretCanReach = Math.abs(rawTurret) <= half;
     if (!turretCanReach && s.ore > 0) {
-      // The 300-degree turret leaves a 60-degree rear sector. Use the
-      // swerve chassis to bring that last sector into the turret's working arc.
-      const desiredHeading = wrap(bearing - Math.sign(rawTurret) * (half - 0.13));
+      const desiredHeading = wrap(bearing - Math.sign(rawTurret) * (half - 0.05));
       const headingError = wrap(desiredHeading - p.heading);
-      api.drive(0, 0, clamp(headingError * 3.2, -api.robot.maxOmega, api.robot.maxOmega));
+      api.drive(0, 0, clamp(headingError * 3.5, -api.robot.maxOmega, api.robot.maxOmega));
       return { valid: false, needsTurn: true, available: true };
     }
 
-    const inLaunchZone = p.x < 5.42;
-    const goodRange = rawDistance > 1.25 && rawDistance < 5.7;
+    const inLaunchZone = p.x < TUNE.fireZone;
+    const goodRange = rawDistance > 1.25 && rawDistance < TUNE.maxShotRange;
     const pathValid = inLaunchZone && goodRange && turretCanReach;
-    const velocity = Math.hypot(v.vx, v.vy);
-    const stable = velocity < (rawDistance > 4.2 ? 1.2 : 2.1) && Math.abs(v.omega) < 1.8;
-    const rpmReady = Math.abs(s.rpm - shot.rpm) < Math.max(70, shot.rpm * 0.035);
+    const speed = Math.hypot(v.vx, v.vy);
+    const stable = speed < (rawDistance > 4.2 ? 1.2 : 2.2) && Math.abs(v.omega) < 1.9;
+    const rpmReady = Math.abs(s.rpm - shot.rpm) < Math.max(70, shot.rpm * 0.03);
     const hoodReady = Math.abs(s.hoodDeg - shot.hoodDeg) < 1.5;
-    const turretReady = Math.abs(wrap(turret - s.turret)) < 0.05;
+    const turretReady = Math.abs(wrap(turret - s.turret)) < 0.045;
 
-    if (s.ore > 0 && api.time() >= nextFeedAt && pathValid
-        && stable && rpmReady && hoodReady && turretReady) {
+    if (s.ore > 0 && api.time() >= nextFeedAt && pathValid &&
+        stable && rpmReady && hoodReady && turretReady) {
       api.feed();
-      nextFeedAt = api.time() + 0.14;
-      if (api.time() - lastShotLog > 0.8) {
-        lastShotLog = api.time();
-        api.log(`FIRE x=${p.x.toFixed(2)} d=${rawDistance.toFixed(2)} hood=${shot.hoodDeg.toFixed(1)} rpm=${Math.round(shot.rpm)} turret=${turret.toFixed(2)}`);
-      }
+      nextFeedAt = api.time() + 0.13;
     }
     return { valid: pathValid, needsTurn: false, available: true };
   }
@@ -174,6 +194,7 @@ export default function createController() {
     const p = api.pose();
     const v = api.velocity();
     const now = api.time();
+
     if (now < escapeUntil) {
       api.drive(escapeVector.x, escapeVector.y, 0);
       return true;
@@ -182,15 +203,17 @@ export default function createController() {
       lastPosition = p;
       lastProgressTime = now;
     }
-    if (dist(p, lastPosition) > 0.11 || Math.hypot(v.vx, v.vy) > 0.25) {
+    if (dist(p, lastPosition) > 0.10 || Math.hypot(v.vx, v.vy) > 0.25) {
       lastPosition = p;
       lastProgressTime = now;
     }
-    if (now - lastProgressTime > 0.95) {
+    if (now - lastProgressTime > 0.85) {
       if (target) failedTargets.push({ x: target.x, y: target.y, t: now });
-      const away = target ? Math.atan2(p.y - target.y, p.x - target.x) : api.random() * Math.PI * 2;
-      escapeVector = { x: Math.cos(away) * 1.0, y: Math.sin(away) * 1.0 };
-      escapeUntil = now + 0.38;
+      const away = target
+        ? Math.atan2(p.y - target.y, p.x - target.x)
+        : api.random() * Math.PI * 2;
+      escapeVector = { x: Math.cos(away) * 1.15, y: Math.sin(away) * 1.15 };
+      escapeUntil = now + 0.36;
       lastPosition = null;
       oreTarget = null;
       api.log('stuck recovery');
@@ -207,17 +230,16 @@ export default function createController() {
     api.intake(s.ore < api.robot.oreCapacity);
     if (unstuck(api, target)) return;
 
-    // The divider's upper and lower walls leave only narrow gate approaches
-    // once the chassis bumper radius is included. Cross from the alliance
-    // side at a clear outer lane, then pursue the piece on the far side.
+    // Use the center opening for middle-lane targets and the outer gate
+    // lanes for the top/bottom rows; the 23-inch chassis clears the beams.
     if (target.x > 6.2 && p.x < 6.2) {
       let gate;
       if (target.y > 5.1) gate = { x: 6.35, y: 7.15 };
       else if (target.y < 2.85) gate = { x: 6.35, y: 0.99 };
-      else gate = { x: 6.35, y: clamp(target.y, 3.1, 5.0) };
+      else gate = { x: 6.35, y: clamp(target.y, 3.0, 5.1) };
       if (dist(p, gate) > 0.34) {
         api.navigate(gate.x, gate.y, null, {
-          maxSpeed: 2.8,
+          maxSpeed: 2.9,
           tolerance: 0.14,
           headingTolerance: 0.14
         });
@@ -228,55 +250,70 @@ export default function createController() {
     const dx = target.x - p.x;
     const dy = target.y - p.y;
     const face = Math.atan2(dy, dx);
-    const approachX = target.x - Math.cos(face) * 0.5;
-    const approachY = target.y - Math.sin(face) * 0.5;
-    if (d > 1.0) {
+    const approachX = target.x - Math.cos(face) * 0.45;
+    const approachY = target.y - Math.sin(face) * 0.45;
+
+    if (d > 1.05) {
       api.navigate(approachX, approachY, face, {
-        maxSpeed: 2.8,
+        maxSpeed: 2.9,
         tolerance: 0.13,
         headingTolerance: 0.14
       });
     } else {
       const err = wrap(face - p.heading);
-      api.drive(Math.cos(face) * 0.98, Math.sin(face) * 0.98,
-        clamp(err * 3.8, -api.robot.maxOmega, api.robot.maxOmega));
+      if (Math.abs(err) > 0.72) {
+        api.drive(0, 0, clamp(err * 3.5, -api.robot.maxOmega, api.robot.maxOmega));
+      } else {
+        api.driveRobot(1.12, 0,
+          clamp(err * 3.6, -api.robot.maxOmega, api.robot.maxOmega));
+      }
     }
   }
 
   function collectOre(api) {
     const p = api.pose();
     const target = chooseOre(api);
-    if (target && dist(target, p) < 7.5) {
+    if (target && dist(target, p) < 7.2) {
       oreTarget = target;
       collectAt(api, target);
       return;
     }
+
     oreTarget = null;
     const route = SWEEP[Math.min(2, Math.max(0, api.slot))];
     const point = route[sweepIndex % route.length];
     if (unstuck(api)) return;
-    if (api.navigate(point.x, point.y, null, { maxSpeed: 2.8, tolerance: 0.24 })) {
+
+    if (api.navigate(point.x, point.y, null, {
+      maxSpeed: 2.9,
+      tolerance: 0.24
+    })) {
       sweepIndex++;
     } else if (dist(point, p) < 0.65) {
-      api.drive(0, 0, 0.7);
+      api.drive(0, 0, 0.65);
     }
   }
 
-  function returnToShotSpot(api) {
-    api.intake(api.sensors().ore < api.robot.oreCapacity);
+  function returnToLaunchLane(api) {
+    const s = api.sensors();
     const p = api.pose();
-    const arrived = api.navigate(SHOT_SPOT.x, SHOT_SPOT.y, SHOT_SPOT.heading, {
-      maxSpeed: 2.8,
-      tolerance: 0.12,
-      headingTolerance: 0.10
+    const shotLane = clamp(p.y, 2.75, 5.35);
+    api.intake(s.ore < api.robot.oreCapacity);
+
+    // Return to a clear, variable-y launch lane. The turret, not the chassis,
+    // handles final FURNACE alignment, so there is no fixed-heading stop.
+    const arrived = api.navigate(3.3, shotLane, null, {
+      maxSpeed: 2.9,
+      tolerance: 0.14,
+      headingTolerance: 0.2
     });
-    if (arrived || dist(p, SHOT_SPOT) < 0.18) api.drive(0, 0, 0);
+    if (arrived) api.drive(0, 0, 0);
   }
 
   function cycle(api) {
     const s = api.sensors();
     const p = api.pose();
-    api.limitAccel(Math.min(8.0, s.safeAccel));
+    api.limitAccel(Math.min(12.0, s.safeAccel * 0.97));
     updateOreMemory(api);
     api.intake(s.ore < api.robot.oreCapacity);
 
@@ -285,22 +322,29 @@ export default function createController() {
 
     const target = chooseOre(api);
     const targetDistance = target ? dist(target, p) : Infinity;
-    const shouldReturn = s.ore > 0 && (
-      s.ore >= Math.min(4, api.robot.oreCapacity) ||
-      (!target || targetDistance > 2.35) && p.x > 5.15 ||
-      !shot.valid && p.x < 5.42 && (!target || targetDistance > 1.8)
-    );
+    const inLaunchZone = p.x < TUNE.fireZone;
+    const hasNearbyTarget = target && targetDistance < 2.4;
 
-    if (shouldReturn) {
-      returnToShotSpot(api);
+    if (s.ore >= api.robot.oreCapacity) {
+      if (inLaunchZone && shot.valid) api.drive(0, 0, 0);
+      else returnToLaunchLane(api);
       return;
     }
 
-    if (s.ore < api.robot.oreCapacity) {
-      collectOre(api);
+    // Fill the five-ball hopper whenever a useful target is nearby. Outside
+    // the launch zone, turn home once the target is no longer worth the detour.
+    if (s.ore > 0 && !inLaunchZone &&
+        (s.ore >= TUNE.returnWith || !hasNearbyTarget)) {
+      returnToLaunchLane(api);
       return;
     }
-    returnToShotSpot(api);
+
+    if (s.ore > 0 && inLaunchZone && !shot.valid && !hasNearbyTarget) {
+      returnToLaunchLane(api);
+      return;
+    }
+
+    collectOre(api);
   }
 
   function endgame(api) {
@@ -308,47 +352,47 @@ export default function createController() {
     const rig = api.field.rig;
     api.intake(false);
     api.shooter(0);
+
     if (s.climbing) {
       api.climb(2);
       return;
     }
-    const offset = [0.45, 0, -0.45][api.slot];
+
+    const offset = api.slot === 0 ? 0.52 : -0.52;
     const arrived = api.navigate(rig.x + 0.1, rig.y + offset, 0, {
-      maxSpeed: 2.1,
+      maxSpeed: 2.2,
       tolerance: 0.14,
       headingTolerance: 0.14
     });
     const v = api.velocity();
-    if ((arrived || s.inRigZone) && s.inRigZone && Math.hypot(v.vx, v.vy) < 0.36) {
+    if (s.inRigZone && (arrived || Math.hypot(v.vx, v.vy) < 0.36) &&
+        Math.hypot(v.vx, v.vy) < 0.36) {
       api.climb(2);
     }
   }
 
   return {
     *auto(api) {
-      const stationDeadline = api.time() + 3.4;
-      while (api.time() < stationDeadline && api.sensors().ore > 0) {
+      // Shoot the preload from the actual starting pose. Do not first drive
+      // away to a fixed station that is farther from the FURNACE.
+      const preloadDeadline = api.time() + 2.6;
+      while (api.time() < preloadDeadline && api.sensors().ore > 0) {
         api.intake(false);
-        const arrived = api.navigate(SHOT_SPOT.x, SHOT_SPOT.y, SHOT_SPOT.heading, {
-          maxSpeed: 2.4,
-          tolerance: 0.12,
-          headingTolerance: 0.10
-        });
-        api.shooter(2600);
-        if (arrived) {
-          aim(api);
-          api.drive(0, 0, 0);
-        }
+        aim(api);
+        api.drive(0, 0, 0);
         yield;
       }
 
-      const staged = AUTO_ORE[Math.min(2, Math.max(0, api.slot))];
-      const pickupDeadline = Math.min(10.2, api.time() + 3.2);
-      while (api.time() < pickupDeadline && api.sensors().ore < 3) {
-        updateOreMemory(api);
-        collectAt(api, staged);
-        aim(api);
-        yield;
+      const route = AUTO_ORE[Math.min(2, Math.max(0, api.slot))];
+      for (const piece of route) {
+        const targetStart = api.time();
+        while (api.time() - targetStart < 1.9 &&
+               api.time() < 10.6 && api.sensors().ore < 4) {
+          updateOreMemory(api);
+          aim(api);
+          collectAt(api, piece);
+          yield;
+        }
       }
 
       while (api.time() < 14.7) {
@@ -365,10 +409,18 @@ export default function createController() {
         api.log(`ORE_ACQUIRED count=${s.ore} t=${api.time().toFixed(1)}`);
       }
       lastOre = s.ore;
-      if (api.remaining() < 14) {
+
+      if (api.slot !== 2 && api.remaining() < TUNE.climbAt) {
         endgame(api);
         return;
       }
+      if (api.slot === 2 && api.remaining() < 5) {
+        api.intake(false);
+        api.shooter(0);
+        api.drive(0, 0, 0);
+        return;
+      }
+
       cycle(api);
       if (Math.floor(api.time() / 10) > lastSnapshot) {
         lastSnapshot = Math.floor(api.time() / 10);

@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "name": "Foundry Shift Mk II (GPT-6)",
+  "name": "Foundry Shift Mk III (GPT-6)",
   "team": 6606,
   "author": "OpenAI GPT-6",
-  "summary": "High-throughput ORE specialist with a five-ball magazine, dual-roller intake, 330-degree turret and HIGH climb.",
+  "summary": "355-degree turret, five-ORE magazine, high-acceleration swerve and concurrent collect-and-shoot control.",
   "color": "#36a6a0",
   "preload": "ore",
   "frame": { "length_in": 27.5, "width_in": 27.5, "height_in": 23 },
   "drivetrain": {
     "type": "swerve",
     "module": "maxswerve",
-    "motor": "krakenX44",
-    "ratio": 7.5,
+    "motor": "krakenX60",
+    "ratio": 7.0,
     "wheel_diameter_in": 4,
     "wheel": "nitrile",
     "current_limit_a": 60
@@ -30,24 +30,24 @@
     "motors": 2,
     "gear_ratio": 1.3,
     "wheel_diameter_in": 4.5,
-    "flywheel_inertia_kgm2": 0.0025,
+    "flywheel_inertia_kgm2": 0.0032,
     "hood_min_deg": 45,
     "hood_max_deg": 76,
     "exit_height_in": 22,
-    "turret_range_deg": 330,
+    "turret_range_deg": 355,
     "dual_feed": true
   },
   "climber": {
     "max_level": 2,
     "motor": "krakenX60",
     "motors": 1,
-    "ratio": 50,
+    "ratio": 40,
     "drum_diameter_in": 1.25,
     "hook_height_in": 77
   },
   "cameras": [
     { "name": "front", "x_in": 10, "y_in": 0, "z_in": 22, "yaw_deg": 0, "pitch_deg": -22, "hfov_deg": 100 },
-    { "name": "left-side", "x_in": -3, "y_in": 11, "z_in": 21, "yaw_deg": 105, "pitch_deg": -20, "hfov_deg": 100 },
-    { "name": "right-side", "x_in": -3, "y_in": -11, "z_in": 21, "yaw_deg": -105, "pitch_deg": -20, "hfov_deg": 100 }
+    { "name": "left-rear-quarter", "x_in": -6, "y_in": 10, "z_in": 21, "yaw_deg": 120, "pitch_deg": -20, "hfov_deg": 100 },
+    { "name": "right-rear-quarter", "x_in": -6, "y_in": -10, "z_in": 21, "yaw_deg": -120, "pitch_deg": -20, "hfov_deg": 100 }
   ]
 }
