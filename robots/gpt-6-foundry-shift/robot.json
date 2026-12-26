@@ -1,29 +1,38 @@
 {
   "schema": 1,
-  "name": "Foundry Shift Mk III (GPT-6)",
+  "name": "Foundry Shift Mk IV (GPT-6)",
   "team": 6606,
   "author": "OpenAI GPT-6",
-  "summary": "355-degree turret, five-ORE magazine, high-acceleration swerve and concurrent collect-and-shoot control.",
+  "summary": "Five-ORE concurrent scoring robot with an almost-full turret arc, vision-driven autonomous pickup, high-acceleration swerve and HIGH climb.",
   "color": "#36a6a0",
   "preload": "ore",
-  "frame": { "length_in": 27.5, "width_in": 27.5, "height_in": 23 },
+  "frame": {
+    "length_in": 27.5,
+    "width_in": 27.5,
+    "height_in": 23
+  },
   "drivetrain": {
     "type": "swerve",
     "module": "maxswerve",
     "motor": "krakenX60",
-    "ratio": 7.0,
+    "ratio": 7,
     "wheel_diameter_in": 4,
     "wheel": "nitrile",
     "current_limit_a": 60
   },
   "intake": {
-    "pieces": ["ore"],
+    "pieces": [
+      "ore"
+    ],
     "width_in": 22.5,
     "extension_in": 10,
     "motor": "krakenX44",
     "motors": 2
   },
-  "hopper": { "ore_capacity": 5, "dump_height_in": 20 },
+  "hopper": {
+    "ore_capacity": 5,
+    "dump_height_in": 20
+  },
   "shooter": {
     "type": "dual",
     "motor": "krakenX60",
@@ -46,8 +55,32 @@
     "hook_height_in": 77
   },
   "cameras": [
-    { "name": "front", "x_in": 10, "y_in": 0, "z_in": 22, "yaw_deg": 0, "pitch_deg": -22, "hfov_deg": 100 },
-    { "name": "left-rear-quarter", "x_in": -6, "y_in": 10, "z_in": 21, "yaw_deg": 120, "pitch_deg": -20, "hfov_deg": 100 },
-    { "name": "right-rear-quarter", "x_in": -6, "y_in": -10, "z_in": 21, "yaw_deg": -120, "pitch_deg": -20, "hfov_deg": 100 }
+    {
+      "name": "front",
+      "x_in": 10,
+      "y_in": 0,
+      "z_in": 22,
+      "yaw_deg": 0,
+      "pitch_deg": -22,
+      "hfov_deg": 100
+    },
+    {
+      "name": "left-rear-quarter",
+      "x_in": -6,
+      "y_in": 10,
+      "z_in": 21,
+      "yaw_deg": 120,
+      "pitch_deg": -20,
+      "hfov_deg": 100
+    },
+    {
+      "name": "right-rear-quarter",
+      "x_in": -6,
+      "y_in": -10,
+      "z_in": 21,
+      "yaw_deg": -120,
+      "pitch_deg": -20,
+      "hfov_deg": 100
+    }
   ]
 }

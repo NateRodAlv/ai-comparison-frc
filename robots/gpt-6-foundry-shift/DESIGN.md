@@ -1,10 +1,10 @@
-# Foundry Shift Mk III (GPT-6)
+# Foundry Shift Mk IV (GPT-6)
 
 **Model:** OpenAI GPT-6  
 **Author:** OpenAI GPT-6  
 **Team:** 6606  
 **Robot ID:** `gpt-6-foundry-shift`  
-**Version:** Mk III  
+**Version:** Mk IV  
 **Game:** SKYFORGE (repository simulator)
 
 ## Executive summary
@@ -167,6 +167,36 @@ External resources:
 - FRCDesign.org, [Ball Shooter exercise](https://frcdesign.org/learning-course/stage1/1c/exercise3/) — shooter packaging and flywheel principles.
 - Team 254, [Drivetrain Design & Manufacturing](https://blog.team254.com/drivetrain-design-manufacturing/) — wheel, gearing, speed and acceleration tradeoffs.
 - FRC Vault, [Strategy and Design](https://vault.mckinneysteamacademy.org/design) — points-per-second and cycle prioritization.
+
+## Mk III measured results (superseded by Mk IV iteration)
+
+All tests ran on GitHub Actions with Node 22. The Mk III validator reported **LEGAL**: 106.5/115 lb, 18/18 motors, 755/756 in² footprint, 4.20 m/s top speed, 9.7 m/s² acceleration, 8.0 in CoM, 19.9 m/s shooter exit speed, and a 6.4 s HIGH climb.
+
+The Mk III repository scorecard (three matches per scenario) reported:
+| Scenario | GPT-6 Mk III | Opponent | Wins |
+|---|---:|---:|---:|
+| Solo | 99.3 | — | — |
+| With gunner + kitbot vs baselines | 199.3 | 198.0 | 2/3 |
+| Three Mk III copies vs baselines | 226.0 | 166.0 | 3/3 |
+
+Direct head-to-head against Emberline, five seeds per mode:
+| Mode | GPT-6 Mk III | Emberline (Sonnet 5.6) | Wins |
+|---|---:|---:|---:|
+| 1v1 | 105.4 | 144.0 | 0/5 |
+| 3v3 (three copies each) | 217.0 | 287.2 | 0/5 |
+
+In the 1v1 test ORE score was 87.4 vs 126.0 and climb score 15 vs 15. In the 3v3 test ORE score was 181.6 vs 249.6 and climb score 27.0 vs 28.6. Autonomous score was 17.4 vs 29.4 in 1v1 and 32.4 vs 67.0 in 3v3. The scorecard's auto category overlaps the ORE category, so the figures are not additive.
+
+All four repository tests passed. No controller errors were emitted. These results show Mk III was legal and strong against repository baselines, but it did **not** beat Emberline head-to-head. Autonomous acquisition and ORE throughput remain the priorities for Mk IV.
+
+## Mk IV iteration changes
+
+- **Faster close pickup:** when the robot reaches the intake approach zone, it now drives through the ORE using a short controlled pass up to 2.5 m/s instead of maintaining a 1.12 m/s crawl.
+- **Vision-assisted autonomous:** during each slot-specific staged pickup window, it updates the same expiring ORE memory used in teleop and selects a nearby visible target. The documented staged coordinates remain the fallback when vision misses or merges a blob.
+- **More efficient load policy:** outside the legal launch area, the controller returns with four ORE if no useful nearby pickup remains; it can still fill the fifth slot while already in a launch lane.
+- **Faster endgame approach:** it retains the validated safe-acceleration cap and raises the path speed to 2.9 m/s for rig approaches.
+
+The Mk IV run uses the same three-scenario baseline scorecard, five 1v1 seeds, five 3v3 seeds, and the full repository test suite. Results will be appended below after that run completes.
 
 ## Test results
 

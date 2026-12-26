@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate Foundry Shift Mk III
+      - name: Validate Foundry Shift Mk IV
         run: node tools/validate.mjs gpt-6-foundry-shift --weights
       - name: Run Foundry Shift Mk III scorecard
         run: node tools/bench.mjs gpt-6-foundry-shift --matches 3

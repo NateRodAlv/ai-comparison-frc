@@ -7,7 +7,7 @@ export default function createController() {
     fireZone: 4.55,
     maxShotRange: 5.6,
     collectMemory: 3.2,
-    returnWith: 3,
+    returnWith: 4,
     climbAt: 16
   };
 
@@ -261,12 +261,17 @@ export default function createController() {
       });
     } else {
       const err = wrap(face - p.heading);
-      if (Math.abs(err) > 0.72) {
-        api.drive(0, 0, clamp(err * 3.5, -api.robot.maxOmega, api.robot.maxOmega));
-      } else {
-        api.driveRobot(1.12, 0,
-          clamp(err * 3.6, -api.robot.maxOmega, api.robot.maxOmega));
-      }
+      const pass = {
+        x: target.x + Math.cos(face) * 0.32,
+        y: target.y + Math.sin(face) * 0.32
+      };
+      // Cross the ball with a short, controlled run rather than crawling
+      // forward at a fixed low speed after the approach waypoint.
+      api.driveTo(pass.x, pass.y, face, {
+        maxSpeed: Math.abs(err) > 0.72 ? 0.9 : 2.5,
+        tolerance: 0.10,
+        headingTolerance: 0.13
+      });
     }
   }
 
@@ -350,6 +355,7 @@ export default function createController() {
   function endgame(api) {
     const s = api.sensors();
     const rig = api.field.rig;
+    api.limitAccel(Math.min(12.0, s.safeAccel * 0.97));
     api.intake(false);
     api.shooter(0);
 
@@ -360,7 +366,7 @@ export default function createController() {
 
     const offset = api.slot === 0 ? 0.52 : -0.52;
     const arrived = api.navigate(rig.x + 0.1, rig.y + offset, 0, {
-      maxSpeed: 2.2,
+      maxSpeed: 2.9,
       tolerance: 0.14,
       headingTolerance: 0.14
     });
@@ -373,8 +379,7 @@ export default function createController() {
 
   return {
     *auto(api) {
-      // Shoot the preload from the actual starting pose. Do not first drive
-      // away to a fixed station that is farther from the FURNACE.
+      // Score the preload immediately from the assigned start pose.
       const preloadDeadline = api.time() + 2.6;
       while (api.time() < preloadDeadline && api.sensors().ore > 0) {
         api.intake(false);
@@ -383,18 +388,26 @@ export default function createController() {
         yield;
       }
 
+      // Sweep the two staged pieces assigned to this start lane. Vision memory
+      // can refine each aim point, while the known staged position is the
+      // deterministic fallback when the camera misses or merges a blob.
       const route = AUTO_ORE[Math.min(2, Math.max(0, api.slot))];
-      for (const piece of route) {
-        const targetStart = api.time();
-        while (api.time() - targetStart < 1.9 &&
-               api.time() < 10.6 && api.sensors().ore < 4) {
+      for (const staged of route) {
+        const deadline = Math.min(10.8, api.time() + 2.35);
+        while (api.time() < deadline && api.sensors().ore < api.robot.oreCapacity) {
           updateOreMemory(api);
+          const p = api.pose();
+          const seen = chooseOre(api);
+          const local = seen && seen.x < 4.8 && dist(seen, p) < 3.2 ? seen : null;
+          api.intake(true);
           aim(api);
-          collectAt(api, piece);
+          collectAt(api, local || staged);
           yield;
         }
       }
 
+      // Continue acquiring and firing rather than reserving the final seconds
+      // for a static sweep. The same concurrent loop handles further ORE.
       while (api.time() < 14.7) {
         cycle(api);
         yield;
