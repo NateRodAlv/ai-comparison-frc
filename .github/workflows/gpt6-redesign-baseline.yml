@@ -1,0 +1,54 @@
+name: GPT-6 redesign baseline measurements
+on:
+  push:
+    branches:
+      - main
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate existing GPT-6 prototype
+        run: node tools/validate.mjs gpt-6-foundry-shift --weights
+      - name: Run existing team scorecard
+        run: node tools/bench.mjs gpt-6-foundry-shift --matches 3
+      - name: Direct head-to-head against Sonnet 5.6
+        run: |
+          node --input-type=module <<'NODE'
+          import { createMatch } from './src/sim/match.js';
+          import { loadRobot } from './tools/load.mjs';
+          const gpt = await loadRobot('gpt-6-foundry-shift');
+          const claude = await loadRobot('sonnet-5-6');
+          for (const scenario of ['1v1', '3v3']) {
+            const N = 5;
+            const totals = { blue: 0, red: 0, wins: 0, oreBlue: 0, oreRed: 0, climbBlue: 0, climbRed: 0, autoBlue: 0, autoRed: 0 };
+            for (let m = 0; m < N; m++) {
+              const blueIsGpt = m % 2 === 0;
+              const ours = blueIsGpt ? gpt : claude;
+              const theirs = blueIsGpt ? claude : gpt;
+              const slots = scenario === '1v1' ? [1] : [0, 1, 2];
+              const entries = [
+                ...slots.map(slot => ({...ours, alliance:'blue', slot})),
+                ...slots.map(slot => ({...theirs, alliance:'red', slot}))
+              ];
+              const res = createMatch({entries, seed:700+m}).run();
+              const blue = res.scores.blue, red = res.scores.red;
+              const mine = blueIsGpt ? blue : red, rival = blueIsGpt ? red : blue;
+              totals.blue += mine.total; totals.red += rival.total;
+              totals.wins += mine.total > rival.total ? 1 : 0;
+              totals.oreBlue += mine.ore; totals.oreRed += rival.ore;
+              totals.climbBlue += mine.climb; totals.climbRed += rival.climb;
+              totals.autoBlue += mine.auto; totals.autoRed += rival.auto;
+              if (res.robots.some(r => r.error)) console.log('ERRORS', JSON.stringify(res.robots.filter(r=>r.error)));
+            }
+            for (const k of Object.keys(totals)) totals[k] = Number((totals[k]/N).toFixed(1));
+            totals.gptWins = totals.wins; totals.matches = N;
+            console.log(scenario.toUpperCase(), JSON.stringify(totals));
+          }
+          NODE
+      - name: Run repository tests
+        run: node tests/run.mjs
