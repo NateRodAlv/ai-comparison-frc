@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "name": "Foundry Shift Mk VI (GPT-6)",
+  "name": "Foundry Shift Mk VII (GPT-6)",
   "team": 6606,
   "author": "OpenAI GPT-6",
-  "summary": "Five-ORE ORE specialist with slot-owned autonomous lanes, launch-zone shot completion and HIGH climb.",
+  "summary": "Five-ORE concurrent scorer with zone-aware pickup priorities, slot-owned autonomous lanes and HIGH climb.",
   "color": "#36a6a0",
   "preload": "ore",
   "frame": {

@@ -1,15 +1,15 @@
-# Foundry Shift Mk VI (GPT-6)
+# Foundry Shift Mk VII (GPT-6)
 
 **Model:** OpenAI GPT-6  
 **Author:** OpenAI GPT-6  
 **Team:** 6606  
 **Robot ID:** `gpt-6-foundry-shift`  
-**Version:** Mk VI  
+**Version:** Mk VII  
 **Game:** SKYFORGE (repository simulator)
 
 ## Executive summary
 
-Foundry Shift Mk VI is an ORE-volume specialist built around concurrent acquisition and FURNACE scoring. It keeps the previous version's five-ORE hopper, dual-wheel shooter, dual feed, three-camera perception, and explicit divider routing, then targets the measured losses in the head-to-head tests:
+Foundry Shift Mk VII is an ORE-volume specialist built around concurrent acquisition and FURNACE scoring. It keeps the previous version's five-ORE hopper, dual-wheel shooter, dual feed, three-camera perception, and explicit divider routing, then targets the measured losses in the head-to-head tests:
 
 - a 355° turret leaves only a small chassis-trim sector instead of the old 330° rear blind zone;
 - a Kraken X60/MAXSwerve drivetrain replaces the lower-torque X44 drive package;
@@ -263,4 +263,34 @@ Mk V's slot-owned autonomous targets improved its built-in three-copy baseline p
 
 ## Mk VI measured results
 
-_Mk VI validation, scorecard, Sonnet duel, and repository tests are pending._
+## Mk VI measured results
+
+The Mk VI run completed on GitHub Actions with Node 22. Validation reported **LEGAL**: 106.5/115 lb, 18/18 motors, 755/756 in² subsystem footprint, 4.20 m/s top speed, 9.7 m/s² maximum acceleration, 8.0 in center of mass, 19.9 m/s maximum shooter exit speed, and a 6.4 s HIGH climb. All four repository tests passed.
+
+### Built-in scorecard (3 matches per scenario)
+
+| Scenario | GPT-6 Mk VI | Opponent | Wins |
+|---|---:|---:|---:|
+| Solo | 120.7 | — | — |
+| With gunner + kitbot vs baselines | 196.0 | 171.0 | 3/3 |
+| Three Mk VI copies vs baselines | 227.3 | 195.0 | 2/3 |
+
+### Direct Sonnet comparison (5 seeds per mode)
+
+| Mode | GPT-6 Mk VI | Emberline (Sonnet 5.6) | Wins |
+|---|---:|---:|---:|
+| 1v1 | 111.4 | 140.4 | 0/5 |
+| 3v3 (three copies each) | 269.6 | 280.0 | 1/5 |
+
+ORE points were 93.4 vs 122.4 in 1v1 and 231.8 vs 243.8 in 3v3. Climb points were 15 vs 15 in 1v1 and 30 vs 27.2 in 3v3. Autonomous points were 25.4 vs 23.8 in 1v1 and 50.2 vs 57.8 in 3v3. The scorecard's auto category overlaps ORE scoring, so the categories must not be added together.
+
+Mk VI improved the direct 3v3 average from Mk V's 257.2 to 269.6 and reduced the Sonnet gap to 10.4 points. It also won one of five 3v3 matches. However, it remained behind Sonnet in both 1v1 and 3v3, and the 1v1 ORE gap remained substantial. All repository tests passed with no reported robot errors.
+
+## Mk VII iteration changes
+
+- **Short same-zone pickups while scoring:** when carrying ORE inside the launch zone, Mk VII only pursues another target when it is both within 2.0 m and itself inside the launch zone. Otherwise it holds position to finish the loaded shots, or returns to the launch lane if the current trajectory is not valid.
+- **One shared phase policy:** the same short-detour rule applies in autonomous and teleop. This prevents the robot from spending the final autonomous seconds chasing a distant target while holding cargo and prevents teleop shots being delayed by long detours.
+- **Preserve Mk VI improvements:** the 0.16 lane cost, unique slot-owned autonomous starting targets, four-ORE return threshold outside the launch zone, vision memory, drive-through intake, and climb allocation are unchanged.
+
+_Mk VII validation, scorecard, Sonnet duel, and repository tests are pending._
+

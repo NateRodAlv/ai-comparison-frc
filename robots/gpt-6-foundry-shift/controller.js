@@ -330,7 +330,7 @@ export default function createController() {
     const target = chooseOre(api);
     const targetDistance = target ? dist(target, p) : Infinity;
     const inLaunchZone = p.x < TUNE.fireZone;
-    const hasNearbyTarget = target && targetDistance < 2.4;
+    const hasNearbyTarget = target && target.x < TUNE.fireZone && targetDistance < 2.0;
     const autonomous = api.phase() === 'auto';
 
     if (s.ore >= api.robot.oreCapacity) {
@@ -348,16 +348,11 @@ export default function createController() {
       return;
     }
 
-    if (s.ore > 0 && inLaunchZone && !hasNearbyTarget && autonomous) {
-      // Do not end autonomous with cargo stranded in midfield. Complete a
-      // valid launch-zone shot, otherwise route back to the clear launch lane.
+    if (s.ore > 0 && inLaunchZone && !hasNearbyTarget) {
+      // Only collect-and-shoot when the next pickup is a short detour wholly
+      // inside the launch zone. Otherwise finish the shots already loaded.
       if (shot.valid) api.drive(0, 0, 0);
       else returnToLaunchLane(api);
-      return;
-    }
-
-    if (s.ore > 0 && inLaunchZone && !shot.valid && !hasNearbyTarget && !autonomous) {
-      returnToLaunchLane(api);
       return;
     }
 
