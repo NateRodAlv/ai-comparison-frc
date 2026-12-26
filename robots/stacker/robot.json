@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "Sky Stacker",
+  "team": 9003,
+  "author": "Baseline",
+  "summary": "Swerve elevator robot that fills the ANVIL with crates and does a LOW climb.",
+  "frame": { "length_in": 28, "width_in": 27, "height_in": 29 },
+  "drivetrain": { "type": "swerve", "module": "mk4i", "motor": "krakenX60", "ratio": 6.75, "wheel_diameter_in": 4, "wheel": "nitrile", "current_limit_a": 55 },
+  "intake": { "pieces": ["crate"], "width_in": 22, "extension_in": 11, "motor": "krakenX44", "motors": 1 },
+  "elevator": { "motor": "krakenX60", "motors": 2, "stages": 2, "max_height_in": 72, "ratio": 6, "drum_diameter_in": 1.75, "reach_in": 10 },
+  "climber": { "max_level": 1, "motor": "krakenX60", "motors": 1, "ratio": 80, "drum_diameter_in": 1.25, "hook_height_in": 43 },
+  "cameras": [
+    { "name": "front", "x_in": 9, "y_in": 9, "z_in": 28, "yaw_deg": -10, "pitch_deg": -28, "hfov_deg": 80 },
+    { "name": "back", "x_in": -12, "y_in": 0, "z_in": 27, "yaw_deg": 180, "pitch_deg": -25, "hfov_deg": 80 }
+  ],
+  "preload": "crate",
+  "color": "#3fae7a"
+}

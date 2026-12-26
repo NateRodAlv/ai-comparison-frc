@@ -234,7 +234,7 @@ export class World {
       const front = r.spec.length / 2 + 0.02;
       if (r.ore > 0) {
         r.ore--; r.feedCool = 0.25;
-        const p = this.addPiece('ore', r.x + cos * front, r.y + sin * front, s.dumpHeight + 0.05, r.vx + cos * 1.6, r.vy + sin * 1.6, 0.4);
+        const p = this.addPiece('ore', r.x + cos * front, r.y + sin * front, s.dumpHeight + 0.1, r.vx + cos * 1.6, r.vy + sin * 1.6, 0.4);
         p.owner = r.index; p.ownerT = 0.4; p.shooter = r.index;
       } else if (r.crate && c.outtake) {
         r.crate = 0; r.feedCool = 0.4;
@@ -311,7 +311,7 @@ export class World {
           for (const a of ['blue', 'red']) {
             const q = toAlliance(a, p.x, p.y);
             if (z0 >= F.rimZ && p.z < F.rimZ && Math.hypot(q.x - F.x, q.y - F.y) < F.radius - p.r * 0.4) this.scorePiece(p, a, 'oreFurnace');
-            else if (z0 >= S.rimZ && p.z < S.rimZ && q.x < S.halfX * 2 && Math.abs(q.y - S.y) < S.halfY) this.scorePiece(p, a, 'oreSmelter');
+            else if (z0 >= S.rimZ + p.r && p.z < S.rimZ + p.r && q.x < S.halfX * 2 && Math.abs(q.y - S.y) < S.halfY) this.scorePiece(p, a, 'oreSmelter');
             if (p.dead) break;
           }
           if (p.dead) continue;
