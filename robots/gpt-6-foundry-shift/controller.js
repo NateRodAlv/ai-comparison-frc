@@ -32,7 +32,19 @@ export default function createController() {
   let lastPosition = null;
   let lastProgressTime = 0;
   let lastPlacedCount = 0;
+  let lastHasCrate = false;
+  let lastNoShotLog = -100;
+  let lastShotLog = -100;
+  let lastSnapshot = -1;
+  let activeTask = '';
   let autoCrateAttempted = false;
+
+  function logTask(api, label) {
+    if (activeTask !== label) {
+      activeTask = label;
+      api.log(`TASK ${label} t=${api.time().toFixed(1)}`);
+    }
+  }
 
   function updateMemory(api, type) {
     const now = api.time();
@@ -136,6 +148,10 @@ export default function createController() {
 
     if (!solution) {
       api.shooter(s.ore > 0 ? 2400 : 0);
+      if (api.time() - lastNoShotLog > 3) {
+        lastNoShotLog = api.time();
+        api.log(`NO_SOLUTION x=${p.x.toFixed(2)} y=${p.y.toFixed(2)} d=${rawDistance.toFixed(2)} ore=${s.ore}`);
+      }
       return false;
     }
 
@@ -159,6 +175,10 @@ export default function createController() {
         && turretCanReach && stableEnough && rpmReady && hoodReady && turretReady) {
       api.feed();
       nextFeedAt = api.time() + 0.24;
+      if (api.time() - lastShotLog > 0.9) {
+        lastShotLog = api.time();
+        api.log(`FIRE x=${p.x.toFixed(2)} d=${rawDistance.toFixed(2)} hood=${shot.hoodDeg.toFixed(1)} rpm=${Math.round(shot.rpm)} turret=${turret.toFixed(2)}`);
+      }
       return true;
     }
     return false;
@@ -210,6 +230,7 @@ export default function createController() {
     const liftReady = Math.abs(s.elevatorHeight - level) < 0.065;
 
     if ((arrived || aligned) && aligned && stopped && liftReady) {
+      api.log(`PLACE_REQUEST slot=${slot} level=${level.toFixed(2)} x=${p.x.toFixed(2)} y=${p.y.toFixed(2)}`);
       api.place();
       return true;
     }
@@ -302,6 +323,7 @@ export default function createController() {
       target = chooseMemoryTarget(api, 'ore');
       targetSince = api.time();
       oreTarget = target;
+      if (target) api.log(`ORE_TARGET x=${target.x.toFixed(2)} y=${target.y.toFixed(2)} d=${dist(target,p).toFixed(2)}`);
     }
 
     if (target && dist(target, p) < 7) {
@@ -329,6 +351,7 @@ export default function createController() {
       target = chooseMemoryTarget(api, 'crate');
       targetSince = api.time();
       crateTarget = target;
+      if (target) api.log(`CRATE_TARGET x=${target.x.toFixed(2)} y=${target.y.toFixed(2)} d=${dist(target,p).toFixed(2)}`);
     }
 
     if (target && dist(target, p) < 7) {
@@ -384,6 +407,7 @@ export default function createController() {
     const p = api.pose();
 
     if (s.hasCrate) {
+      logTask(api, 'deliver-crate');
       api.elevator(0.3);
       deliverCrate(api);
       return;
@@ -393,6 +417,7 @@ export default function createController() {
     // HEATED FURNACE after four and the ANVIL ranking point after six.
     const needAnvil = placed < 6 && remaining > 34;
     if (needAnvil) {
+      logTask(api, 'collect-crate');
       collectCrate(api);
       return;
     }
@@ -403,12 +428,14 @@ export default function createController() {
       || (s.ore > 0 && p.x > 5.25 && (!visibleOre || dist(p, visibleOre) > 2.2));
 
     if (shouldScore) {
+      logTask(api, 'score-ore');
       const arrived = returnToShotStation(api);
       if (arrived || dist(p, SHOT_SPOT) < 0.28) aim(api);
       return;
     }
 
     if (s.ore < api.robot.oreCapacity) {
+      logTask(api, 'collect-ore');
       collectOre(api);
       return;
     }
@@ -461,6 +488,13 @@ export default function createController() {
     teleop(api) {
       const s = api.sensors();
       api.limitAccel(Math.min(4.8, s.safeAccel));
+      if (s.ore > lastOre) api.log(`ORE_ACQUIRED count=${s.ore} t=${api.time().toFixed(1)}`);
+      if (s.hasCrate !== lastHasCrate) api.log(`CRATE_STATE has=${s.hasCrate} t=${api.time().toFixed(1)}`);
+      if (Math.floor(api.time() / 10) > lastSnapshot) {
+        lastSnapshot = Math.floor(api.time() / 10);
+        api.log(`STATE t=${api.time().toFixed(1)} ore=${s.ore} crate=${s.hasCrate} placed=${s.score.crateLevels.reduce((n,v)=>n+v,0)} x=${api.pose().x.toFixed(2)} y=${api.pose().y.toFixed(2)}`);
+      }
+      lastHasCrate = s.hasCrate;
       if (s.ore > lastOre) {
         oreTarget = null;
         targetSince = api.time();
