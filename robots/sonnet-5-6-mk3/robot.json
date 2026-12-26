@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "name": "Emberline Mk III (Sonnet 5.6)",
+  "team": 5602,
+  "author": "Claude Sonnet 5.6",
+  "summary": "Turreted swerve that holds 3 ORE and a CRATE at once: places on the ANVIL while the turret keeps scoring. No climber.",
+  "color": "#e8643c",
+  "preload": "crate",
+  "frame": {
+    "length_in": 28,
+    "width_in": 27,
+    "height_in": 23
+  },
+  "drivetrain": {
+    "type": "swerve",
+    "module": "x2s",
+    "motor": "neo",
+    "ratio": 6.2,
+    "wheel_diameter_in": 4,
+    "wheel": "nitrile",
+    "current_limit_a": 55
+  },
+  "intake": {
+    "pieces": [
+      "ore",
+      "crate"
+    ],
+    "width_in": 17,
+    "extension_in": 11,
+    "motor": "krakenX44",
+    "motors": 1
+  },
+  "hopper": {
+    "ore_capacity": 3,
+    "dump_height_in": 20
+  },
+  "shooter": {
+    "type": "single",
+    "dual_feed": false,
+    "motor": "krakenX60",
+    "motors": 1,
+    "gear_ratio": 1.1,
+    "wheel_diameter_in": 4,
+    "flywheel_inertia_kgm2": 0.0008,
+    "hood_min_deg": 45,
+    "hood_max_deg": 76,
+    "exit_height_in": 22,
+    "turret_range_deg": 360
+  },
+  "cameras": [
+    {
+      "name": "front",
+      "x_in": 11,
+      "y_in": 0,
+      "z_in": 22.5,
+      "yaw_deg": 0,
+      "pitch_deg": -20,
+      "hfov_deg": 90
+    },
+    {
+      "name": "rear-left",
+      "x_in": -11,
+      "y_in": 10,
+      "z_in": 22.5,
+      "yaw_deg": 130,
+      "pitch_deg": -18,
+      "hfov_deg": 90
+    },
+    {
+      "name": "rear-right",
+      "x_in": -11,
+      "y_in": -10,
+      "z_in": 22.5,
+      "yaw_deg": -130,
+      "pitch_deg": -18,
+      "hfov_deg": 90
+    }
+  ],
+  "elevator": {
+    "motor": "krakenX60",
+    "motors": 1,
+    "stages": 2,
+    "max_height_in": 71,
+    "ratio": 7,
+    "drum_diameter_in": 1.75,
+    "reach_in": 10
+  }
+}

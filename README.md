@@ -42,4 +42,4 @@ Repository **Settings -> Pages -> Build and deployment -> Deploy from a branch -
 Physics is simplified: robots are rigid boxes in 2D with height, mechanisms are parametric, and part data is approximate. A design that wins here is not proven buildable. Rankings can be sensitive to these choices.
 
 ## Driver controls
-MoSim-style: `WASD` drive, `J`/`L` turn (arrows also work), hold `Shift` to intake, hold `Space` or `K` to shoot, `O` outtake, `E` slow. Crates: `1` `2` `3` pick a level, hold `F` to place, `X` release, `Q` stow. `C` climb, `R` field/robot drive, `V` camera, `P` pause. Gamepad: `LT` intake, `RT` shoot.
+MoSim-style: `WASD` drive, `J`/`L` turn (arrows also work), hold `Shift` to intake, hold `Space` or `K` to shoot, `O` outtake, `E` slow. Crates: `1` `2` `3` pick a level, hold `F` to raise and place, `X` release (while holding `F`), `Q` stow. `C` climb, `R` field/robot drive, `V` camera, `P` pause. Gamepad: `LT` intake, `RT` shoot.

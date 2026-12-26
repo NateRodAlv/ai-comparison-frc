@@ -125,7 +125,7 @@ export function buildRobot(spec, alliance = 'blue', teamLabel = '') {
     for (let i = 0; i <= el.stages; i++) {
       const g = new THREE.Group(); body.add(g);
       const half = 0.2 - i * 0.028;
-      for (const s of [-1, 1]) box(g, 0.05 - i * 0.006, 0.025, stageH, baseX - i * 0.012, s * half, 0.08 + stageH / 2, i ? (i % 2 ? PLATE : ALU) : ALU);
+      g.userData.rails = [-1, 1].map((s) => box(g, 0.05 - i * 0.006, 0.025, stageH, baseX - i * 0.012, s * half, 0.08 + stageH / 2, i ? (i % 2 ? PLATE : ALU) : ALU));
       box(g, 0.02, half * 2, 0.025, baseX - i * 0.012, 0, 0.08 + stageH - 0.012, ALU);
       stages.push(g);
     }
@@ -194,7 +194,13 @@ export function buildRobot(spec, alliance = 'blue', teamLabel = '') {
       const h = Math.max(0.3, s.elevH || 0.3);
       carriage.position.z = h;
       const lift = Math.max(0, h + 0.12 - H);
-      stages.forEach((g, i) => (g.position.z = (lift * i) / el.stages));
+      // each moving stage stretches downward far enough to stay overlapped with the one below
+      const step = lift / el.stages, baseH = H - 0.1;
+      stages.forEach((g, i) => {
+        g.position.z = step * i;
+        const len = i ? Math.max(baseH, step + 0.08) : baseH;
+        g.userData.rails.forEach((rail) => { rail.scale.z = len; rail.position.z = 0.08 + baseH - len / 2; });
+      });
     }
     if (heldCrate) heldCrate.visible = !!s.crate;
     if (hookTube) {

@@ -26,7 +26,8 @@ export function createDriver(getInput, opts) {
       if (R.drivetrain === 'swerve' && st.fieldOriented) api.drive(vx, vy, om);
       else api.driveRobot(vx, vy, om);
       api.intake(i.intake);
-      let elev = st.level >= 0 && s.hasCrate ? F.anvil.levels[st.level] : 0.3;
+      // elevator stays down while carrying (safe to drive fast); it rises while place (F) is held
+      let elev = st.level >= 0 && s.hasCrate && i.place ? F.anvil.levels[st.level] : 0.3;
       if (i.eject) api.outtake();
       if (i.shoot && R.shooter) {
         const dx = F.furnace.x - p.x, dy = F.furnace.y - p.y, v = api.velocity();

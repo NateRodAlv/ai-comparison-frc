@@ -140,7 +140,7 @@ function start() {
   $('btnPause').textContent = 'Pause';
   setupVision();
   showUi('match');
-  $('keys').innerHTML = '<b>Drive</b> <kbd>WASD</kbd> · turn <kbd>J</kbd><kbd>L</kbd> · slow <kbd>E</kbd><br><b>Intake</b> hold <kbd>Shift</kbd> · shoot hold <kbd>Space</kbd>/<kbd>K</kbd> · outtake <kbd>O</kbd><br><b>Crate</b> level <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · stow <kbd>Q</kbd> · hold <kbd>F</kbd> place · <kbd>X</kbd> release<br><b>Climb</b> <kbd>C</kbd> · field/robot drive <kbd>R</kbd> · view <kbd>V</kbd> · pause <kbd>P</kbd><br>Gamepad: LT intake, RT shoot, sticks drive and turn.';
+  $('keys').innerHTML = '<b>Drive</b> <kbd>WASD</kbd> · turn <kbd>J</kbd><kbd>L</kbd> · slow <kbd>E</kbd><br><b>Intake</b> hold <kbd>Shift</kbd> · shoot hold <kbd>Space</kbd>/<kbd>K</kbd> · outtake <kbd>O</kbd><br><b>Crate</b> level <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · stow <kbd>Q</kbd> · hold <kbd>F</kbd> raise + place · <kbd>X</kbd> release (while holding F)<br><b>Climb</b> <kbd>C</kbd> · field/robot drive <kbd>R</kbd> · view <kbd>V</kbd> · pause <kbd>P</kbd><br>Gamepad: LT intake, RT shoot, sticks drive and turn.';
   setCamera(driverIndex >= 0 ? 'station' : 'broadcast');
   $('btnStart').blur(); document.activeElement?.blur();
 }
