@@ -1,0 +1,18 @@
+name: Temporary ForgeRunner verification
+on:
+  push:
+    branches:
+      - skyforge-forge-runner
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate robot with weight breakdown
+        run: node tools/validate.mjs forge-runner --weights
+      - name: Run benchmark
+        run: node tools/bench.mjs forge-runner
