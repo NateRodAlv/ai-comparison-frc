@@ -83,7 +83,7 @@ The intake is intentionally narrower than the frame. That creates room for the s
 ### Shooter
 
 - Two Kraken X60 motors, dual-wheel configuration, 4 in wheels, 1.4:1 ratio.
-- 0.0015 kg·m² modeled flywheel inertia.
+- 0.0012 kg·m² modeled flywheel inertia.
 - Adjustable 45–76° hood.
 - 270° turret, no dual-feed motor.
 
