@@ -76,7 +76,7 @@ export default function createController() {
     for (const m of oreMemory) {
       if (failedTargets.some((q) => dist(q, m) < 0.65)) continue;
       const d = dist(p, m);
-      let cost = d + 0.29 * Math.abs(m.y - lane);
+      let cost = d + 0.16 * Math.abs(m.y - lane);
       cost += 0.62 * Math.max(0, m.x - TUNE.fireZone);
 
       // Once the hopper has a useful load, prefer targets that do not
@@ -343,8 +343,16 @@ export default function createController() {
     // During autonomous, continue through the assigned midfield lane until
     // four ORE are held; the shorter clock makes abandoning a lane expensive.
     if (s.ore > 0 && !inLaunchZone &&
-        (s.ore >= TUNE.returnWith || (!hasNearbyTarget && !autonomous))) {
+        (s.ore >= TUNE.returnWith || !hasNearbyTarget)) {
       returnToLaunchLane(api);
+      return;
+    }
+
+    if (s.ore > 0 && inLaunchZone && !hasNearbyTarget && autonomous) {
+      // Do not end autonomous with cargo stranded in midfield. Complete a
+      // valid launch-zone shot, otherwise route back to the clear launch lane.
+      if (shot.valid) api.drive(0, 0, 0);
+      else returnToLaunchLane(api);
       return;
     }
 

@@ -1,15 +1,15 @@
-# Foundry Shift Mk V (GPT-6)
+# Foundry Shift Mk VI (GPT-6)
 
 **Model:** OpenAI GPT-6  
 **Author:** OpenAI GPT-6  
 **Team:** 6606  
 **Robot ID:** `gpt-6-foundry-shift`  
-**Version:** Mk V  
+**Version:** Mk VI  
 **Game:** SKYFORGE (repository simulator)
 
 ## Executive summary
 
-Foundry Shift Mk III is an ORE-volume specialist built around concurrent acquisition and FURNACE scoring. It keeps the previous version's five-ORE hopper, dual-wheel shooter, dual feed, three-camera perception, and explicit divider routing, then targets the measured losses in the head-to-head tests:
+Foundry Shift Mk VI is an ORE-volume specialist built around concurrent acquisition and FURNACE scoring. It keeps the previous version's five-ORE hopper, dual-wheel shooter, dual feed, three-camera perception, and explicit divider routing, then targets the measured losses in the head-to-head tests:
 
 - a 355° turret leaves only a small chassis-trim sector instead of the old 330° rear blind zone;
 - a Kraken X60/MAXSwerve drivetrain replaces the lower-torque X44 drive package;
@@ -228,13 +228,39 @@ Mk IV materially narrowed the gap but did not establish a repeatable win over So
 
 - **Slot-specific autonomous lanes:** slots 0, 1, and 2 now each own one of the alliance-side staged ORE pieces (upper, center, and lower respectively). The previous route duplicated the center staged ORE target across multiple robots.
 - **Autonomous midfield continuation:** after the assigned local pickup, autonomous keeps acquiring through the corresponding upper/center/lower sweep until four ORE are held or the autonomous clock runs out. It no longer returns to the shooting lane simply because the next vision target is temporarily missing.
-- **Stronger lane separation:** target scoring weights each robot's assigned y-lane more heavily, reducing overlap when three copies are on the same alliance.
+- **Slot separation:** each starting slot owns a unique staged ORE target in autonomous, with separate upper, center, and lower midfield sweep rows.
 - **Preserved Mk IV pickup and return improvements:** controlled drive-through intake, vision memory in autonomous, and return-at-four behavior remain.
 
 ## Mk V measured results
 
-_Mk V validation, scorecard, Sonnet duel, and repository tests are pending._
+The Mk V run completed on GitHub Actions with Node 22. Validation reported **LEGAL**: 106.5/115 lb, 18/18 motors, 755/756 in² subsystem footprint, 4.20 m/s top speed, 9.7 m/s² maximum acceleration, 8.0 in center of mass, 19.9 m/s maximum shooter exit speed, and a 6.4 s HIGH climb. All four repository tests passed.
 
-## Test results
+### Built-in scorecard (3 matches per scenario)
 
-_Mk III results are added after the validator, repository test suite, baseline scorecard, and balanced Sonnet comparison finish on GitHub Actions._
+| Scenario | GPT-6 Mk V | Opponent | Wins |
+|---|---:|---:|---:|
+| Solo | 117.3 | — | — |
+| With gunner + kitbot vs baselines | 187.3 | 188.0 | 2/3 |
+| Three Mk V copies vs baselines | 265.3 | 173.7 | 3/3 |
+
+### Direct Sonnet comparison (5 seeds per mode)
+
+| Mode | GPT-6 Mk V | Emberline (Sonnet 5.6) | Wins |
+|---|---:|---:|---:|
+| 1v1 | 110.0 | 141.4 | 1/5 |
+| 3v3 (three copies each) | 257.2 | 299.0 | 0/5 |
+
+Mk V's 3v3 autonomous score rose to 50.8 vs Sonnet's 65.0, but ORE points were 218.8 vs 260.0 and climb points were 30.0 vs 30.0. In the 1v1 comparison, Mk V scored 92.0 ORE vs 123.4 and 15 climb points each. These were five-seed alternating-color comparisons. The scorecard's auto category overlaps ORE scoring; those categories must not be added together.
+
+Mk V's slot-owned autonomous targets improved its built-in three-copy baseline performance and autonomous points, but the stronger lane penalty reduced teleop ORE output and did not improve direct Sonnet results. Mk VI reverts the lane cost and changes the autonomous return policy to avoid carrying ORE away from the legal launch zone when the next target is no longer useful.
+
+## Mk VI iteration changes
+
+- **Restore target flexibility:** the lane penalty returns from 0.29 to 0.16, retaining a modest start-slot preference without over-penalizing valuable ORE clusters outside a narrow lane.
+- **Finish autonomous with scored ORE:** when carrying ORE outside the launch zone and no worthwhile nearby target remains, Mk VI returns to the launch lane even during autonomous. Inside the launch zone, it holds position to finish a valid shot; if the trajectory is invalid, it returns to the variable-y launch lane.
+- **Keep slot-owned staged pickups:** the unique upper, center, and lower starting pieces remain assigned to slots 0, 1, and 2 to avoid duplicate autonomous targets.
+- **Keep the Mk IV pickup and return improvements:** controlled drive-through intake, vision memory, a five-ORE magazine, and HIGH climb remain unchanged.
+
+## Mk VI measured results
+
+_Mk VI validation, scorecard, Sonnet duel, and repository tests are pending._
