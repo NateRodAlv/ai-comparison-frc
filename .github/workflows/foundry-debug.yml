@@ -1,0 +1,32 @@
+name: Temporary Foundry Shift diagnostic match
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/foundry-debug.yml"
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run one direct match and print documented controller logs
+        run: |
+          node --input-type=module <<'NODE'
+          import { createMatch } from './src/sim/match.js';
+          import { loadRobot } from './tools/load.mjs';
+          const [gpt, sonnet] = await Promise.all(['gpt-6-foundry-shift','sonnet-5-6'].map(loadRobot));
+          const match = createMatch({ entries: [
+            { ...gpt, alliance: 'blue', slot: 1 },
+            { ...sonnet, alliance: 'red', slot: 1 }
+          ], seed: 1100 });
+          const result = match.run();
+          console.log('FINAL_SCORES', JSON.stringify(result.scores));
+          console.log('ROBOT_STATS', JSON.stringify(result.robots));
+          for (const a of match.agents) {
+            console.log('CONTROLLER_LOGS', a.robot.spec.name, a.logs.join('\\n'));
+          }
+          NODE
