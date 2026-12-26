@@ -217,6 +217,21 @@ Five one-robot-versus-one-robot matches, alternating alliances, using seeds 1100
 
 Foundry Shift won 0/5 direct matches. Average credited ORE was 87.2 points versus Emberline's 129.6; both robots averaged 15 HIGH-climb points. This duel is a solo head-to-head test, not a full 3v3 replay of the user's 135–68 match.
 
+### Balanced 3v3 substitution against Emberline
+
+To approximate the user's alliance-match context, a separate five-match 3v3 test replaced only the named robot. Both alliances had the same support composition (one gunner and one kitbot), the same slot ordering, and alternating alliance colors, using seeds 1300–1304.
+
+| Match seed | GPT-6 alliance | Sonnet alliance |
+|---:|---:|---:|
+| 1300 | 220 | 173 |
+| 1301 | 182 | 200 |
+| 1302 | 195 | 159 |
+| 1303 | 147 | 197 |
+| 1304 | 148 | 159 |
+| **Average** | **178.4** | **177.6** |
+
+Foundry Shift's alliance won 2/5 matches. Average ORE points were 153.6 vs 152.8, and climb points were 12.8 vs 11.8. No controller errors occurred. This is effectively an even result over five seeds; it is not evidence of a decisive advantage and does not reproduce the user's exact 135–68 match setup.
+
 ### Tuning history
 
 - The original hybrid ORE/CRATE design averaged only 42.2 points against Emberline in the first five direct matches. Its crate elevator and two-ORE hopper took too much time away from ORE scoring.
@@ -227,4 +242,4 @@ Foundry Shift won 0/5 direct matches. Average credited ORE was 87.2 points versu
 
 ### Remaining gap
 
-Emberline still wins the direct five-match series and scores about 42.4 more ORE points per match. Foundry Shift has a strong three-copy baseline result but still needs better single-robot collection and/or feed-to-score conversion to catch Emberline head-to-head. The current version is the strongest measured alliance-oriented variant in these tests, not a proven winner against Sonnet.
+Emberline still wins the direct five-match 1v1 series by 42.4 points per match. In a balanced 3v3 substitution test with the same gunner and kitbot support on both sides, Foundry Shift averaged 178.4 vs 177.6 and went 2/5; that is essentially even, not a decisive win. Foundry Shift also reached 228.2 vs 170.2 (5/5) when tested as three copies against the repository baselines. These are different scenarios: the three-copy test does not include a dedicated crate placer, and neither the 1v1 nor 3v3 synthetic tests exactly reproduces the user's 135–68 match. The current version is a competitive alliance scorer in this simulator, but it has not established a repeatable direct win over Sonnet.
