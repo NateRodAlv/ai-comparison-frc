@@ -355,12 +355,32 @@ export default function createController() {
     }
 
     if (target && dist(target, p) < 7) {
+      // The divider has a narrow opening. A robot approaching the SUPPLY
+      // CHUTE from the alliance wall must first cross at the center opening;
+      // otherwise its bumpers overlap the adjacent wall and it gets pinned.
+      if (p.x < 6.22) {
+        const laneY = clamp(target.y, 3.15, 4.95);
+        if (!unstuck(api, true)) {
+          api.intake(true);
+          api.navigate(6.25, laneY, 0, {
+            maxSpeed: 2.2,
+            tolerance: 0.14,
+            headingTolerance: 0.15
+          });
+        }
+        return;
+      }
       collectPiece(api, target, 'crate');
       return;
     }
 
     const g = CRATE_FALLBACK[crateSweep % CRATE_FALLBACK.length];
-    if (api.navigate(g.x - 0.42, g.y, 0, { maxSpeed: 2.0, tolerance: 0.22, headingTolerance: 0.2 })) {
+    if (p.x < 6.22) {
+      const laneY = clamp(g.y, 3.15, 4.95);
+      if (api.navigate(6.25, laneY, 0, { maxSpeed: 2.2, tolerance: 0.14, headingTolerance: 0.15 })) {
+        crateTarget = null;
+      }
+    } else if (api.navigate(g.x - 0.42, g.y, 0, { maxSpeed: 2.0, tolerance: 0.22, headingTolerance: 0.2 })) {
       crateSweep++;
       crateTarget = null;
       targetSince = api.time();
@@ -415,7 +435,7 @@ export default function createController() {
 
     // The first six placements cover every ANVIL level twice. This enables
     // HEATED FURNACE after four and the ANVIL ranking point after six.
-    const needAnvil = placed < 6 && remaining > 34;
+    const needAnvil = (placed < 4 && remaining > 34) || (placed < 6 && remaining > 78);
     if (needAnvil) {
       logTask(api, 'collect-crate');
       collectCrate(api);
