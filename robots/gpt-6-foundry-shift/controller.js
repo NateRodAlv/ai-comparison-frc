@@ -34,10 +34,10 @@ export default function createController() {
     const p = api.pose();
     for (const d of api.vision.detections('ore')) {
       if (!d.onGround || d.age > 0.45 || d.distance > 7.5) continue;
-      // Keep the pickup planner inside the safe central corridor. The robot
-      // can still see the side lanes, but their bumper clearances at the
-      // divider walls make them poor targets for this chassis.
-      if (d.x < 0.8 || d.x > 10.2 || d.y < 2.85 || d.y > 5.25) continue;
+      // Keep valid detections from the full field. Far-side edge targets
+      // are reachable after the controller deliberately crosses the matching
+      // gate lane; the route planner must not treat them as direct approaches.
+      if (d.x < 0.8 || d.x > 10.2 || d.y < 0.55 || d.y > 7.55) continue;
       if (d.x < 1.15 && Math.abs(d.y - api.field.furnace.y) < 0.7) continue;
       const old = oreMemory.find((m) => dist(m, d) < 0.32);
       if (old) {
@@ -65,7 +65,8 @@ export default function createController() {
       const d = dist(p, m);
       let cost = d + 0.19 * Math.abs(m.y - lane);
       cost += 0.36 * Math.max(0, m.x - 4.2);
-      if (oreMemory.some((q) => q !== m && dist(q, m) < 0.85)) cost -= 0.48;
+      if (oreMemory.some((q) => q !== m && dist(q, m) < 0.85)) cost -= 0.62;
+      cost += 0.12 * Math.max(0, Math.abs(m.y - lane) - 1.3);
       if (allies.some((a) => dist(a, m) < 1.1 && dist(a, m) < d - 0.25)) cost += 1.35;
       if (oreTarget && dist(oreTarget, m) < 0.4) cost -= 0.5;
       if (cost < bestCost) {
@@ -199,15 +200,34 @@ export default function createController() {
   function collectAt(api, target) {
     const p = api.pose();
     const s = api.sensors();
-    const dx = target.x - p.x;
-    const dy = target.y - p.y;
-    const d = Math.hypot(dx, dy);
-    const face = Math.atan2(dy, dx);
-    const approachX = target.x - Math.cos(face) * 0.5;
-    const approachY = target.y - Math.sin(face) * 0.5;
+    const d = dist(target, p);
 
     api.intake(s.ore < api.robot.oreCapacity);
     if (unstuck(api, target)) return;
+
+    // The divider's upper and lower walls leave only narrow gate approaches
+    // once the chassis bumper radius is included. Cross from the alliance
+    // side at a clear outer lane, then pursue the piece on the far side.
+    if (target.x > 6.2 && p.x < 6.2) {
+      let gate;
+      if (target.y > 5.1) gate = { x: 6.35, y: 7.15 };
+      else if (target.y < 2.85) gate = { x: 6.35, y: 0.99 };
+      else gate = { x: 6.35, y: clamp(target.y, 3.1, 5.0) };
+      if (dist(p, gate) > 0.34) {
+        api.navigate(gate.x, gate.y, null, {
+          maxSpeed: 2.8,
+          tolerance: 0.14,
+          headingTolerance: 0.14
+        });
+        return;
+      }
+    }
+
+    const dx = target.x - p.x;
+    const dy = target.y - p.y;
+    const face = Math.atan2(dy, dx);
+    const approachX = target.x - Math.cos(face) * 0.5;
+    const approachY = target.y - Math.sin(face) * 0.5;
     if (d > 1.0) {
       api.navigate(approachX, approachY, face, {
         maxSpeed: 2.8,
@@ -216,7 +236,7 @@ export default function createController() {
       });
     } else {
       const err = wrap(face - p.heading);
-      api.drive(Math.cos(face) * 0.88, Math.sin(face) * 0.88,
+      api.drive(Math.cos(face) * 0.98, Math.sin(face) * 0.98,
         clamp(err * 3.8, -api.robot.maxOmega, api.robot.maxOmega));
     }
   }
