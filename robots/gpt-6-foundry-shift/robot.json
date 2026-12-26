@@ -30,7 +30,7 @@
     "motors": 2,
     "gear_ratio": 1.4,
     "wheel_diameter_in": 4,
-    "flywheel_inertia_kgm2": 0.0015,
+    "flywheel_inertia_kgm2": 0.0012,
     "hood_min_deg": 45,
     "hood_max_deg": 76,
     "exit_height_in": 22,
