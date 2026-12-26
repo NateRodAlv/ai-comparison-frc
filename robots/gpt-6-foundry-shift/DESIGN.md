@@ -75,7 +75,7 @@ The X44/MAXSwerve combination retains the original Foundry Shift's fast holonomi
 ### Intake and magazine
 
 - 22.5 in wide front intake.
-- One Kraken X44 roller motor plus the modeled extension motor.
+- Two Kraken X44 roller motors plus the modeled extension motor.
 - 10 in intake extension.
 - Five-ORE hopper with an indexer.
 
@@ -83,12 +83,12 @@ The 22.5 in intake is wide enough to make approach error less costly while leavi
 
 ### Shooter and turret
 
-- Three Kraken X60 motors.
+- Two Kraken X60 motors.
 - Dual-wheel configuration.
 - 4.5 in wheels, 1.3:1 motor-to-wheel reduction.
 - 0.0025 kg·m² modeled flywheel inertia.
 - Adjustable 45–76° hood, 22 in exit height.
-- 300° turret range with chassis coordination for the remaining 60° sector.
+- 330° turret range with chassis coordination for the remaining 30° sector.
 - Dual feed.
 
 The larger wheels and third shooter motor increase modeled launch speed and recovery power. The higher inertia is intended to reduce RPM droop between consecutive feeds. The turret is intentionally limited to 300°: the chassis can finish the remaining aiming sector, avoiding the full-rotation mechanism.
@@ -135,7 +135,7 @@ The main loop has three simultaneous responsibilities:
 
 The five-piece hopper reduces how often the robot needs to stop collecting and return to the FURNACE. It continues to collect while carrying ORE when a nearby target is available. When the hopper fills, the target disappears, or the robot leaves the launch zone with ORE onboard, it routes back to the clear shot station.
 
-The 300° turret tracks the FURNACE while the chassis handles the rear sector. If the turret reaches its limit while carrying ORE, the swerve chassis turns just enough to bring the target back into the turret's working arc.
+The 330° turret tracks the FURNACE while the chassis handles the remaining rear sector. If the turret reaches its limit while carrying ORE, the swerve chassis turns just enough to bring the target back into the turret's working arc.
 
 ### Endgame
 
