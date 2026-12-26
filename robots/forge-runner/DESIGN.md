@@ -141,7 +141,7 @@ The first five-match-per-scenario scorecard exposed an ANVIL trajectory collisio
 | Three ForgeRunners vs baselines | 34.4 vs 170.8; 0/5 wins | **98.0 vs 167.8; 0/5 wins** |
 | Three ForgeRunners, ORE points | 17.6 | **72.0** |
 
-A separate isolated match (seed 100, blue slot 1) recorded 72 total points: 7 auto, 54 ORE, 15 HIGH-climb, 3 leave, 4 RP; the robot-level result recorded 26 credited ORE, 30 shot/feed events, 0 fouls, 0 tips, and no controller error. The 30-to-26 gap indicates that feed events are not yet perfectly converting into scored ORE.
+A separate isolated match (seed 100, blue slot 1) recorded 72 total points: 7 auto, 54 ORE, 15 HIGH-climb, and 4 RP; leave contributed 3 of the 7 auto points. **The scorecard's auto and ORE categories overlap:** auto includes leave and autonomous ORE points, while ORE includes both autonomous and teleop ORE points, so those columns must not be added together. The robot-level result recorded 26 credited ORE, 30 shot/feed events, 0 fouls, 0 tips, and no controller error. The 30-to-26 gap indicates that feed events are not yet perfectly converting into scored ORE.
 
 ### What the evidence changed
 
