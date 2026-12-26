@@ -319,6 +319,33 @@ Mk VII regressed against the previous Mk VI direct results: the 3v3 average fell
 - **Prevent loaded scoring delay:** when inside the launch zone and there is no short same-zone pickup, hold position to finish valid shots; if the current shot is invalid, use the variable-y return lane.
 - **Keep the Mk VI autonomous policy, slot-owned staged targets, the 0.16 lane cost, five-ORE hopper, drive-through intake and endgame allocation.**
 
-_Mk VIII validation, scorecard, Sonnet duel, and repository tests are pending._
+## Mk VIII measured results — initial 5-seed run
+
+The Mk VIII run completed on GitHub Actions with Node 22. Validation reported **LEGAL**: 106.5/115 lb, 18/18 motors, 755/756 in² footprint, 4.20 m/s top speed, 9.7 m/s² maximum acceleration, 8.0 in center of mass, 19.9 m/s maximum shooter exit speed, and a 6.4 s HIGH climb. All four repository tests passed.
+
+### Built-in scorecard (3 matches per scenario)
+
+| Scenario | GPT-6 Mk VIII | Opponent | Wins |
+|---|---:|---:|---:|
+| Solo | 142.3 | — | — |
+| With gunner + kitbot vs baselines | 212.7 | 172.0 | 3/3 |
+| Three Mk VIII copies vs baselines | 296.3 | 173.0 | 3/3 |
+
+### Direct Sonnet comparison (5 seeds per mode)
+
+| Mode | GPT-6 Mk VIII | Emberline (Sonnet 5.6) | Wins |
+|---|---:|---:|---:|
+| 1v1 | 153.4 | 141.0 | 4/5 |
+| 3v3 (three copies each) | 270.8 | 260.2 | 3/5 |
+
+ORE points were 135.4 vs 123.0 in 1v1 and 231.8 vs 221.8 in 3v3. Climb points were 15.0 vs 15.0 in 1v1 and 30.0 vs 30.0 in 3v3. Autonomous points were 24.6 vs 23.0 in 1v1 and 48.2 vs 57.2 in 3v3. The scorecard's auto category overlaps ORE scoring and must not be added to ORE points.
+
+This is the first tested version to beat Emberline on average score in both modes. The 1v1 margin was 12.4 points over five seeds, with four wins; the 3v3 margin was 10.6 points, with three wins. Because five seeds is still a small sample, the direct matchup has been expanded to 15 seeds per mode as a robustness check. All four repository tests passed; the GitHub Actions log reported deterministic, error-free matches.
+
+## Mk VIII extended comparison (15 seeds per mode)
+
+_The workflow now runs 15 seeds in each direct Sonnet mode (seed range 700–714). Results will be appended after the extended run completes._
+
+
 
 

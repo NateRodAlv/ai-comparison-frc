@@ -28,7 +28,7 @@ jobs:
           const gpt = await loadRobot('gpt-6-foundry-shift');
           const claude = await loadRobot('sonnet-5-6');
           for (const scenario of ['1v1', '3v3']) {
-            const N = 5;
+            const N = 15;
             const totals = { blue: 0, red: 0, wins: 0, oreBlue: 0, oreRed: 0, climbBlue: 0, climbRed: 0, autoBlue: 0, autoRed: 0 };
             for (let m = 0; m < N; m++) {
               const blueIsGpt = m % 2 === 0;
