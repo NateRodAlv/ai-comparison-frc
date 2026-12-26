@@ -27,7 +27,7 @@ These are planning estimates, not measured benchmark results. They include trave
 
 The ORE ranking point, FORGE, requires 25 ORE scored by the alliance. The ANVIL ranking point requires at least two crates on each of the three levels (six placements). The SUMMIT ranking point requires at least 23 endgame points. ForgeRunner contributes 15 with a HIGH climb; it needs at least 8 more endgame points from partners (for example one LOW climb) to reach SUMMIT. A win is worth 3 ranking points, a tie 1.
 
-The FURNACE is the default target because it is worth twice the SMELTER in both phases. FURNACE shots are legal only with the robot center at x < 5.6 m. ForgeRunner keeps its shooting station at x = 5.02 m and uses `solveShot()` for the current range. If four alliance crates have been scored, the controller lowers its collection threshold from four ORE to three so it converts the heated bonus into points sooner.
+The FURNACE is the default target because it is worth twice the SMELTER in both phases. FURNACE shots are legal only with the robot center at x < 5.6 m. ForgeRunner keeps its shooting station at x = 5.02 m and uses `solveShot(range, { hoodDeg: 69 })` for a high arc over the 1.95 m ANVIL. A default 50° trajectory intersects the ANVIL when fired from the far-side station; the 69° arc clears the structure while remaining below the flywheel's modeled RPM limit. If four alliance crates have been scored, the controller lowers its collection threshold from four ORE to three so it converts the heated bonus into points sooner.
 
 ### Alliance plan
 
@@ -80,7 +80,7 @@ The intake is as wide as the frame, making the capture corridor forgiving withou
 - 18 in exit height; modeled flywheel inertia 0.0012 kg·m².
 - No turret: swerve rotates the chassis to face the FURNACE instead.
 
-The simulator's dual-shooter model gives the higher grip factor and lower angular scatter. The reduced inertia is a deliberate compromise: it lowers mass and spin-up/recovery time, while the two motors and dual feed sustain rapid shots. The controller uses `solveShot(distance)` and waits for heading, chassis speed, and flywheel RPM to settle before feeding.
+The simulator's dual-shooter model gives the higher grip factor and lower angular scatter. The reduced inertia is a deliberate compromise: it lowers mass and spin-up/recovery time, while the two motors and dual feed sustain rapid shots. The controller uses a fixed 69° hood solution to clear the ANVIL on its shot line, then waits for heading, chassis speed, and flywheel RPM to settle before feeding.
 
 ### Endgame and center of mass
 
@@ -88,7 +88,7 @@ The simulator's dual-shooter model gives the higher grip factor and lower angula
 - Modeled HIGH climb time: **10.2 s**.
 - No elevator or high-mounted crate mechanism.
 
-Battery/electronics sit low; the hopper is centered; the intake remains low; the shooter is the only significant elevated subsystem. The computed design-model center of mass is approximately **6.9 in** above the floor. The high hook is a deploy-only element and does not raise the robot's modeled body height during normal driving.
+Battery/electronics sit low; the hopper is centered; the intake remains low; the shooter is the only significant elevated subsystem. The computed design-model center of mass is approximately **6.6 in** above the floor. The high hook is a deploy-only element and does not raise the robot's modeled body height during normal driving.
 
 ### Calculated legality and resource budget
 
@@ -100,7 +100,8 @@ Expected from the design model (to be confirmed by `validate.mjs`):
 - Frame perimeter: **108 / 110 in**.
 - Starting height: **23 / 30 in**.
 - LOW GATE clearance: **23 in / 23.62 in**.
-- Computed center of mass: **6.9 in**.
+- Computed center of mass: **6.6 in**.
+- Modeled maximum acceleration: **10.3 m/s²**.
 - Modeled top speed: **4.35 m/s**.
 
 ## Autonomous plan
@@ -114,7 +115,7 @@ Expected from the design model (to be confirmed by `validate.mjs`):
 ## Teleop plan
 
 - Collect mode: use recent, ground-confirmed ORE detections first. If vision has no usable target, sweep deterministic alliance-side and midfield waypoints, indexed by starting slot. The A* navigator routes around the anvil and divider walls; the low chassis can pass under the side gates.
-- Score mode: when carrying four ORE (three with the heated bonus), or after 7.5 s without a pickup, return to (5.02, 4.05), face the FURNACE, and fire until empty.
+- Score mode: when carrying four ORE (three with the heated bonus), or after 7.5 s without a pickup, return to (5.02, 4.05), face the FURNACE on a 69° high arc, and fire until empty.
 - Endgame: at 20 s remaining, stop intake/shooter, navigate to the rig center, and request the HIGH climb only when inside the rig zone and nearly stationary. If climbing cannot start, the robot remains in the zone for the 2-point park fallback.
 
 ## Principles applied and references read
