@@ -120,7 +120,7 @@ export default function createController() {
     const face = Math.atan2(currentTarget.y - p.y, currentTarget.x - p.x);
     const aligned = Math.abs(wrap(face - p.heading)) < 0.42;
     const stalled = aligned && d > 1.0 && Math.hypot(v.vx, v.vy) < 0.14 && now - targetProgressAt > TUNE.targetTimeout;
-    const missed = d < 0.58 && now - targetStarted > 1.2;
+    const missed = d < 0.55 && now - targetStarted > 2.8 && now - targetProgressAt > 0.65;
     if (stalled || missed) {
       failedTargets.push({ x: currentTarget.x, y: currentTarget.y, type: currentTargetType, until: now + 3.2 });
       if (currentTarget.fallback) {
