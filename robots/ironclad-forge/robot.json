@@ -1,0 +1,41 @@
+{
+  "id": "ironclad-forge",
+  "name": "Ironclad Forge",
+  "author": "AI",
+  "drive": {
+    "type": "swerve",
+    "maxSpeedMps": 5.25,
+    "maxAccelMps2": 13.5,
+    "maxTurnRateRps": 7.0,
+    "wheelMotors": 6
+  },
+  "subsystems": {
+    "intake": {
+      "maxCargo": 4,
+      "intakeRatePerSec": 3.6,
+      "reachM": 1.55,
+      "massKg": 6.5,
+      "motors": 2
+    },
+    "scorer": {
+      "modes": ["furnace", "crate", "smelter"],
+      "scoreRatePerSec": 3.2,
+      "rangeM": 3.6,
+      "massKg": 11.0,
+      "motors": 3
+    },
+    "climber": {
+      "maxHeightM": 1.4,
+      "climbRateMps": 0.72,
+      "massKg": 5.5,
+      "motors": 2
+    }
+  },
+  "massBreakdownKg": {
+    "chassis": 12.5,
+    "drive": 15.5,
+    "intake": 6.5,
+    "scorer": 11.0,
+    "climber": 5.5,
+    "battery": 6.0,
+    "electronics": 4.0
