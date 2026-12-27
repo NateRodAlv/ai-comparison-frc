@@ -1,0 +1,74 @@
+name: GPT-6 Foundry Shift Mk IX validation and Emberline duel
+on:
+  push:
+    branches:
+      - gpt-6-foundry-shift-mk-ix
+    paths:
+      - "robots/gpt-6-foundry-shift/**"
+      - ".github/workflows/gpt6-mkix.yml"
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Foundry Shift Mk IX
+        run: node tools/validate.mjs gpt-6-foundry-shift --weights
+      - name: Run repository scorecard
+        run: node tools/bench.mjs gpt-6-foundry-shift --matches 5
+      - name: Direct seeded matchup against Emberline Mk III
+        run: |
+          node --input-type=module <<'NODE'
+          import { createMatch } from './src/sim/match.js';
+          import { loadRobot } from './tools/load.mjs';
+
+          const ours = await loadRobot('gpt-6-foundry-shift');
+          const sonnet = await loadRobot('sonnet-5-6-mk3');
+
+          for (const scenario of ['1v1', '3v3']) {
+            const N = 15;
+            const totals = {
+              ours: 0, opponent: 0, wins: 0, ties: 0,
+              ore: 0, crate: 0, climb: 0, auto: 0, rp: 0,
+              opponentOre: 0, opponentCrate: 0, opponentClimb: 0,
+              errors: 0
+            };
+            for (let m = 0; m < N; m++) {
+              const oursBlue = m % 2 === 0;
+              const oursAlliance = oursBlue ? 'blue' : 'red';
+              const theirAlliance = oursBlue ? 'red' : 'blue';
+              const slots = scenario === '1v1' ? [1] : [0, 1, 2];
+              const entries = [
+                ...slots.map(slot => ({ ...ours, alliance: oursAlliance, slot })),
+                ...slots.map(slot => ({ ...sonnet, alliance: theirAlliance, slot }))
+              ];
+              const result = createMatch({ entries, seed: 10000 + m }).run();
+              const mine = result.scores[oursAlliance];
+              const rival = result.scores[theirAlliance];
+              totals.ours += mine.total;
+              totals.opponent += rival.total;
+              totals.wins += mine.total > rival.total ? 1 : 0;
+              totals.ties += mine.total === rival.total ? 1 : 0;
+              totals.ore += mine.ore;
+              totals.crate += mine.crate;
+              totals.climb += mine.climb;
+              totals.auto += mine.auto;
+              totals.rp += mine.rp;
+              totals.opponentOre += rival.ore;
+              totals.opponentCrate += rival.crate;
+              totals.opponentClimb += rival.climb;
+              totals.errors += result.robots.filter(robot => robot.error).length;
+            }
+            for (const key of Object.keys(totals)) {
+              if (key !== 'errors') totals[key] = Number((totals[key] / N).toFixed(2));
+            }
+            totals.matches = N;
+            totals.seedRange = '10000-10014';
+            console.log(scenario.toUpperCase(), JSON.stringify(totals));
+          }
+          NODE
+      - name: Run repository tests
+        run: node tests/run.mjs

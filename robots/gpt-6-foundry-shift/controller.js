@@ -1,455 +1,367 @@
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
 export default function createController() {
   const TUNE = {
-    fireZone: 4.55,
-    maxShotRange: 5.6,
-    collectMemory: 3.2,
-    returnWith: 4,
-    climbAt: 16
+    fireZone: 5.45, safeShotX: 3.45, maxShotRange: 5.7, minShotRange: 1.3,
+    oreMemory: 2.5, crateMemory: 4.0, targetTimeout: 1.2,
+    crateBias: 1.55, climbAt: 18, parkAt: 8, maxCollectSpeed: 2.45
   };
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const LANES = [5.45, 4.05, 2.65];
+  const SHOT_LANES = [5.0, 4.05, 3.1];
+  const STAGED_ORE = [5.0, 3.0, 1.6];
+  const STAGED_CRATE = [5.5, 4.05, 2.6];
 
-  // One robot owns each alliance-side staged ORE lane. After its local
-  // preload-stage pickup it transitions into the matching midfield sweep.
-  const AUTO_ORE = [
-    [{ x: 3.0, y: 5.0 }],
-    [{ x: 3.0, y: 3.0 }],
-    [{ x: 3.0, y: 1.6 }]
-  ];
+  let oreMemory = [], crateMemory = [], robotMemory = [], failedTargets = [];
+  let currentTarget = null, currentTargetType = '', targetStarted = 0, targetProgressAt = 0, lastProgressPose = null;
+  let escapeUntil = 0, escapeTurn = 1.5, oreFallbackIndex = 0, crateFallbackIndex = 0;
+  let mode = 'collect', modeStarted = 0, crateSince = -1, hadCrate = false;
+  let lastOre = -1, lastCrateLevels = '', slotTarget = null, lastLogAt = -10;
 
-  // Separate sweep lanes reduce same-alliance target contention.
-  const SWEEP = [
-    [{ x: 7.75, y: 6.1 }, { x: 8.25, y: 6.1 }, { x: 8.75, y: 5.3 }, { x: 7.75, y: 6.9 }, { x: 8.25, y: 5.3 }],
-    [{ x: 7.75, y: 3.7 }, { x: 8.25, y: 4.5 }, { x: 8.75, y: 3.7 }, { x: 7.75, y: 2.9 }, { x: 8.25, y: 4.5 }],
-    [{ x: 7.75, y: 2.1 }, { x: 8.25, y: 2.9 }, { x: 8.75, y: 2.1 }, { x: 7.75, y: 1.3 }, { x: 8.25, y: 2.9 }]
-  ];
-
-  let oreMemory = [];
-  let failedTargets = [];
-  let oreTarget = null;
-  let sweepIndex = 0;
-  let nextFeedAt = 0;
-  let lastPosition = null;
-  let lastProgressTime = 0;
-  let escapeUntil = 0;
-  let escapeVector = { x: -1, y: 0 };
-  let lastOre = -1;
-  let lastSnapshot = -1;
-
-  function updateOreMemory(api) {
-    const now = api.time();
-    const p = api.pose();
-    for (const d of api.vision.detections('ore')) {
-      if (!d.onGround || d.age > 0.5 || d.distance > 6.5) continue;
-      if (d.x < 0.8 || d.x > 10.2 || d.y < 0.35 || d.y > 7.75) continue;
-      if (d.x < 1.15 && Math.abs(d.y - api.field.furnace.y) < 0.7) continue;
-
-      const old = oreMemory.find((m) => dist(m, d) < 0.32);
-      if (old) {
-        old.x = d.x;
-        old.y = d.y;
-        old.t = now - d.age;
-        old.area = d.area;
-      } else {
-        oreMemory.push({ x: d.x, y: d.y, t: now - d.age, area: d.area });
-      }
-    }
-
-    oreMemory = oreMemory.filter((m) =>
-      now - m.t < TUNE.collectMemory && dist(m, p) > 0.42
-    );
-    if (oreMemory.length > 60) oreMemory = oreMemory.slice(oreMemory.length - 60);
-    failedTargets = failedTargets.filter((m) => now - m.t < 6.5);
+  function upsert(list, detection, radius, now) {
+    const found = list.find((m) => dist(m, detection) < radius);
+    if (found) {
+      found.x = detection.x; found.y = detection.y; found.t = now - detection.age;
+      found.area = detection.area || found.area || 0;
+    } else list.push({ x: detection.x, y: detection.y, t: now - detection.age, area: detection.area || 0 });
   }
 
-  function chooseOre(api) {
-    const p = api.pose();
-    const oreCount = api.sensors().ore;
-    const lane = [6.0, 4.05, 2.1][api.slot];
-    const allies = api.vision.detections('robot')
-      .filter((r) => r.team === 'ally' && r.age < 0.55);
-
-    let best = null;
-    let bestCost = Infinity;
-    for (const m of oreMemory) {
-      if (failedTargets.some((q) => dist(q, m) < 0.65)) continue;
-      const d = dist(p, m);
-      let cost = d + 0.16 * Math.abs(m.y - lane);
-      cost += 0.62 * Math.max(0, m.x - TUNE.fireZone);
-
-      // Once the hopper has a useful load, prefer targets that do not
-      // pull the robot even farther away from its own launch area.
-      if (oreCount > 0) cost += 0.20 * Math.max(0, m.x - p.x);
-      if (oreCount >= 3) cost += 0.18 * Math.max(0, m.x - 4.2);
-
-      const neighbours = oreMemory.filter((q) => q !== m && dist(q, m) < 0.85).length;
-      cost -= Math.min(0.85, neighbours * 0.28);
-      if (allies.some((a) => dist(a, m) < 1.1 && dist(a, m) < d - 0.3)) cost += 1.5;
-      if (oreTarget && dist(oreTarget, m) < 0.4) cost -= 0.48;
-
-      if (cost < bestCost) {
-        bestCost = cost;
-        best = m;
+  function remember(api) {
+    const now = api.time(), p = api.pose(), F = api.field;
+    for (const d of api.vision.detections()) {
+      if (d.type === 'robot') {
+        if (d.team === 'ally' && d.age < 0.65) upsert(robotMemory, d, 0.8, now);
+        continue;
       }
+      if (!d.onGround || d.age > 0.7 || d.distance > 6.2) continue;
+      if (d.x < 0.35 || d.x > F.length * 0.62 || d.y < 0.3 || d.y > F.width - 0.3) continue;
+      if (d.type === 'ore') {
+        if (d.x < 1.1 && Math.abs(d.y - F.furnace.y) < 0.7) continue;
+        upsert(oreMemory, d, 0.32, now);
+      } else if (d.type === 'crate') upsert(crateMemory, d, 0.38, now);
+    }
+    oreMemory = oreMemory.filter((m) => now - m.t < TUNE.oreMemory && dist(m, p) > 0.38 &&
+      !failedTargets.some((f) => f.type === 'ore' && now < f.until && dist(f, m) < 0.5));
+    crateMemory = crateMemory.filter((m) => now - m.t < TUNE.crateMemory && dist(m, p) > 0.42 &&
+      !failedTargets.some((f) => f.type === 'crate' && now < f.until && dist(f, m) < 0.55));
+    robotMemory = robotMemory.filter((m) => now - m.t < 0.8);
+    failedTargets = failedTargets.filter((f) => now < f.until);
+    if (oreMemory.length > 50) oreMemory = oreMemory.slice(-50);
+    if (crateMemory.length > 30) crateMemory = crateMemory.slice(-30);
+  }
+
+  function clearTarget() {
+    currentTarget = null; currentTargetType = ''; targetStarted = 0;
+    targetProgressAt = 0; lastProgressPose = null;
+  }
+
+  function scoreTarget(api, item, type) {
+    const p = api.pose(), lane = LANES[api.slot] || LANES[1], d = dist(item, p);
+    let cost = d + 0.22 * Math.abs(item.y - lane) + 0.35 * Math.max(0, item.x - TUNE.fireZone);
+    if (type === 'ore') {
+      const nearby = oreMemory.filter((q) => q !== item && dist(q, item) < 0.9).length;
+      cost -= Math.min(0.8, nearby * 0.27);
+      if (api.sensors().ore > 0) cost += 0.12 * Math.max(0, item.x - p.x);
+    } else cost += 0.12 * Math.max(0, item.x - p.x) - TUNE.crateBias;
+    for (const ally of robotMemory) if (dist(ally, item) < 1.0 && dist(ally, item) < d - 0.2) cost += 1.8;
+    if (currentTarget && currentTargetType === type && dist(currentTarget, item) < 0.4) cost -= 0.3;
+    return cost;
+  }
+
+  function chooseVisible(api, type) {
+    const list = type === 'ore' ? oreMemory : crateMemory;
+    let best = null, bestCost = Infinity;
+    for (const item of list) {
+      const cost = scoreTarget(api, item, type);
+      if (cost < bestCost) { best = item; bestCost = cost; }
+    }
+    if (currentTarget && currentTargetType === type) {
+      const old = list.find((m) => dist(m, currentTarget) < 0.48);
+      if (old && (!best || scoreTarget(api, old, type) <= bestCost + 0.55)) return old;
     }
     return best;
   }
 
-  // Check the full ball path through the ANVIL's bounding volume, not only
-  // whether the final goal coordinates are visible from the shooter.
-  function clearsAnvil(api, p, dx, dy, shot) {
-    const a = api.field.anvil;
-    const d = Math.hypot(dx, dy);
-    if (d < 0.05) return true;
-
-    const th = shot.hoodDeg * Math.PI / 180;
-    const horizontal = shot.speed * Math.cos(th);
-    if (horizontal <= 0.05) return false;
-
-    for (let r = 0.06; r < d; r += 0.06) {
-      const x = p.x + dx / d * r;
-      const y = p.y + dy / d * r;
-      if (Math.abs(x - a.x) <= a.halfX + 0.13 &&
-          Math.abs(y - a.y) <= a.halfY + 0.13) {
-        const z = api.robot.shooter.exitHeight + r * Math.tan(th)
-          - 9.81 * r * r / (2 * horizontal * horizontal);
-        if (z < a.h + 0.17) return false;
-      }
+  function fallbackTarget(api, type) {
+    const p = api.pose(), slot = Math.min(2, Math.max(0, api.slot));
+    const candidates = type === 'ore'
+      ? [{ x: 3.0, y: STAGED_ORE[slot] }, { x: 7.75, y: LANES[slot] + 0.8 },
+         { x: 8.25, y: LANES[slot] }, { x: 8.55, y: LANES[slot] - 0.7 }, { x: 6.9, y: LANES[slot] }]
+      : [{ x: 6.6, y: STAGED_CRATE[slot] }, { x: 7.0, y: 1.15 },
+         { x: 6.6, y: STAGED_CRATE[(slot + 1) % 3] }];
+    const index = type === 'ore' ? oreFallbackIndex : crateFallbackIndex;
+    for (let k = 0; k < candidates.length; k++) {
+      const item = candidates[(index + k) % candidates.length];
+      if (failedTargets.some((f) => f.type === type && dist(f, item) < 0.5)) continue;
+      if (dist(item, p) < 0.55) continue;
+      return { x: item.x, y: item.y, fallback: true };
     }
-    return true;
+    return null;
   }
 
-  function aim(api) {
-    const p = api.pose();
-    const v = api.velocity();
-    const s = api.sensors();
-    const f = api.field.furnace;
-    const rawX = f.x - p.x;
-    const rawY = f.y - p.y;
-    const rawDistance = Math.hypot(rawX, rawY);
-    let solution = null;
-
-    // The 4.5-inch dual wheels retain launch-speed margin. Test several
-    // trajectories and choose the first descending shot that clears the rack.
-    for (const hood of [null, 62, 66, 70, 74, 76]) {
-      const opts = hood == null ? {} : { hoodDeg: hood };
-      let shot = api.solveShot(rawDistance, opts);
-      if (!shot) continue;
-
-      let dx = rawX;
-      let dy = rawY;
-      for (let i = 0; i < 2; i++) {
-        dx = rawX - v.vx * shot.timeOfFlight;
-        dy = rawY - v.vy * shot.timeOfFlight;
-        shot = api.solveShot(Math.hypot(dx, dy), opts);
-        if (!shot) break;
-      }
-
-      if (shot && shot.descending && clearsAnvil(api, p, dx, dy, shot)) {
-        solution = { shot, dx, dy };
-        break;
-      }
+  function installTarget(api, item, type) {
+    if (!item) { clearTarget(); return; }
+    if (!currentTarget || currentTargetType !== type || dist(currentTarget, item) > 0.42) {
+      currentTarget = { x: item.x, y: item.y, fallback: !!item.fallback };
+      currentTargetType = type; targetStarted = api.time(); targetProgressAt = api.time();
+      lastProgressPose = api.pose();
+    } else {
+      currentTarget.x = item.x; currentTarget.y = item.y; currentTarget.fallback = !!item.fallback;
     }
-
-    if (!solution) {
-      api.shooter(s.ore > 0 ? 2200 : 0);
-      return { valid: false, needsTurn: false, available: false };
-    }
-
-    const { shot, dx, dy } = solution;
-    const bearing = Math.atan2(dy, dx);
-    // 355 degrees leaves only a small cable-safe sector; the chassis trims
-    // the remaining angle instead of pausing for a large turret reorientation.
-    const half = api.robot.shooter.turretRange / 2 - 0.025;
-    const rawTurret = wrap(bearing - p.heading);
-    const turret = clamp(rawTurret, -half, half);
-    api.shooter(shot.rpm, shot.hoodDeg, turret);
-
-    const turretCanReach = Math.abs(rawTurret) <= half;
-    if (!turretCanReach && s.ore > 0) {
-      const desiredHeading = wrap(bearing - Math.sign(rawTurret) * (half - 0.05));
-      const headingError = wrap(desiredHeading - p.heading);
-      api.drive(0, 0, clamp(headingError * 3.5, -api.robot.maxOmega, api.robot.maxOmega));
-      return { valid: false, needsTurn: true, available: true };
-    }
-
-    const inLaunchZone = p.x < TUNE.fireZone;
-    const goodRange = rawDistance > 1.25 && rawDistance < TUNE.maxShotRange;
-    const pathValid = inLaunchZone && goodRange && turretCanReach;
-    const speed = Math.hypot(v.vx, v.vy);
-    const stable = speed < (rawDistance > 4.2 ? 1.2 : 2.2) && Math.abs(v.omega) < 1.9;
-    const rpmReady = Math.abs(s.rpm - shot.rpm) < Math.max(70, shot.rpm * 0.03);
-    const hoodReady = Math.abs(s.hoodDeg - shot.hoodDeg) < 1.5;
-    const turretReady = Math.abs(wrap(turret - s.turret)) < 0.045;
-
-    if (s.ore > 0 && api.time() >= nextFeedAt && pathValid &&
-        stable && rpmReady && hoodReady && turretReady) {
-      api.feed();
-      nextFeedAt = api.time() + 0.13;
-    }
-    return { valid: pathValid, needsTurn: false, available: true };
   }
 
-  function unstuck(api, target = null) {
-    const p = api.pose();
-    const v = api.velocity();
+  function recoverIfStuck(api) {
     const now = api.time();
-
-    if (now < escapeUntil) {
-      api.drive(escapeVector.x, escapeVector.y, 0);
-      return true;
-    }
-    if (!lastPosition) {
-      lastPosition = p;
-      lastProgressTime = now;
-    }
-    if (dist(p, lastPosition) > 0.10 || Math.hypot(v.vx, v.vy) > 0.25) {
-      lastPosition = p;
-      lastProgressTime = now;
-    }
-    if (now - lastProgressTime > 0.85) {
-      if (target) failedTargets.push({ x: target.x, y: target.y, t: now });
-      const away = target
-        ? Math.atan2(p.y - target.y, p.x - target.x)
-        : api.random() * Math.PI * 2;
-      escapeVector = { x: Math.cos(away) * 1.15, y: Math.sin(away) * 1.15 };
-      escapeUntil = now + 0.36;
-      lastPosition = null;
-      oreTarget = null;
-      api.log('stuck recovery');
-      return true;
+    if (now < escapeUntil) { api.driveRobot(-1.1, 0, escapeTurn); return true; }
+    if (!currentTarget) return false;
+    const p = api.pose(), v = api.velocity(), d = dist(p, currentTarget);
+    if (!lastProgressPose) lastProgressPose = p;
+    if (dist(p, lastProgressPose) > 0.08) { lastProgressPose = p; targetProgressAt = now; }
+    const face = Math.atan2(currentTarget.y - p.y, currentTarget.x - p.x);
+    const aligned = Math.abs(wrap(face - p.heading)) < 0.42;
+    const stalled = aligned && d > 1.0 && Math.hypot(v.vx, v.vy) < 0.14 && now - targetProgressAt > TUNE.targetTimeout;
+    const missed = d < 0.58 && now - targetStarted > 1.2;
+    if (stalled || missed) {
+      failedTargets.push({ x: currentTarget.x, y: currentTarget.y, type: currentTargetType, until: now + 3.2 });
+      if (currentTarget.fallback) {
+        if (currentTargetType === 'ore') oreFallbackIndex++;
+        else crateFallbackIndex++;
+      }
+      escapeTurn = (api.random() < 0.5 ? -1 : 1) * 1.5;
+      escapeUntil = now + 0.28; clearTarget(); api.log('target recovery'); return true;
     }
     return false;
   }
 
-  function collectAt(api, target) {
-    const p = api.pose();
-    const s = api.sensors();
-    const d = dist(target, p);
-
-    api.intake(s.ore < api.robot.oreCapacity);
-    if (unstuck(api, target)) return;
-
-    // Use the center opening for middle-lane targets and the outer gate
-    // lanes for the top/bottom rows; the 23-inch chassis clears the beams.
-    if (target.x > 6.2 && p.x < 6.2) {
-      let gate;
-      if (target.y > 5.1) gate = { x: 6.35, y: 7.15 };
-      else if (target.y < 2.85) gate = { x: 6.35, y: 0.99 };
-      else gate = { x: 6.35, y: clamp(target.y, 3.0, 5.1) };
-      if (dist(p, gate) > 0.34) {
-        api.navigate(gate.x, gate.y, null, {
-          maxSpeed: 2.9,
-          tolerance: 0.14,
-          headingTolerance: 0.14
-        });
-        return;
-      }
-    }
-
-    const dx = target.x - p.x;
-    const dy = target.y - p.y;
-    const face = Math.atan2(dy, dx);
-    const approachX = target.x - Math.cos(face) * 0.45;
-    const approachY = target.y - Math.sin(face) * 0.45;
-
-    if (d > 1.05) {
-      api.navigate(approachX, approachY, face, {
-        maxSpeed: 2.9,
-        tolerance: 0.13,
-        headingTolerance: 0.14
+  function collectAt(api, item, type) {
+    const p = api.pose(), d = dist(item, p), face = Math.atan2(item.y - p.y, item.x - p.x);
+    installTarget(api, item, type);
+    if (recoverIfStuck(api)) return;
+    api.intake(true);
+    if (d > 0.95) {
+      api.navigate(item.x - Math.cos(face) * 0.48, item.y - Math.sin(face) * 0.48, face, {
+        maxSpeed: TUNE.maxCollectSpeed, tolerance: 0.13, headingTolerance: 0.14
       });
     } else {
-      const err = wrap(face - p.heading);
-      const pass = {
-        x: target.x + Math.cos(face) * 0.32,
-        y: target.y + Math.sin(face) * 0.32
-      };
-      // Cross the ball with a short, controlled run rather than crawling
-      // forward at a fixed low speed after the approach waypoint.
-      api.driveTo(pass.x, pass.y, face, {
-        maxSpeed: Math.abs(err) > 0.72 ? 0.9 : 2.5,
-        tolerance: 0.10,
-        headingTolerance: 0.13
+      api.driveTo(item.x + Math.cos(face) * 0.30, item.y + Math.sin(face) * 0.30, face, {
+        maxSpeed: type === 'crate' ? 1.35 : 1.7, tolerance: 0.08, headingTolerance: 0.10
       });
     }
   }
 
-  function collectOre(api) {
-    const p = api.pose();
-    const target = chooseOre(api);
-    if (target && dist(target, p) < 7.2) {
-      oreTarget = target;
-      collectAt(api, target);
-      return;
-    }
-
-    oreTarget = null;
-    const route = SWEEP[Math.min(2, Math.max(0, api.slot))];
-    const point = route[sweepIndex % route.length];
-    if (unstuck(api)) return;
-
-    if (api.navigate(point.x, point.y, null, {
-      maxSpeed: 2.9,
-      tolerance: 0.24
-    })) {
-      sweepIndex++;
-    } else if (dist(point, p) < 0.65) {
-      api.drive(0, 0, 0.65);
-    }
+  function needCrate(api) {
+    const s = api.sensors();
+    return s.score.crateLevels.some((n) => n < 2) && s.anvilSlots.some((filled) => !filled);
   }
 
-  function returnToLaunchLane(api) {
-    const s = api.sensors();
-    const p = api.pose();
-    const shotLane = clamp(p.y, 2.75, 5.35);
-    api.intake(s.ore < api.robot.oreCapacity);
+  function chooseSlot(api) {
+    const s = api.sensors(), A = api.field.anvil;
+    const levels = s.score.crateLevels;
+    const preferredCol = [2, 1, 0][Math.min(2, Math.max(0, api.slot))];
+    const levelOrder = api.phase() === 'auto'
+      ? [[2, 1, 0][Math.min(2, Math.max(0, api.slot))], 2, 1, 0]
+      : [0, 1, 2].sort((a, b) => (levels[a] - levels[b]) || (b - a));
+    const unique = [];
+    for (const lv of levelOrder) {
+      if (!unique.includes(lv) && levels[lv] < 2 && A.levels[lv] <= api.robot.elevator.max + 0.02) unique.push(lv);
+    }
+    for (const lv of unique) {
+      const cols = [preferredCol, (preferredCol + 1) % 3, (preferredCol + 2) % 3];
+      for (const col of cols) {
+        const index = lv * 3 + col;
+        if (!s.anvilSlots[index]) return { level: lv, col, index, height: A.levels[lv], y: A.y + A.cols[col] };
+      }
+    }
+    return null;
+  }
 
-    // Return to a clear, variable-y launch lane. The turret, not the chassis,
-    // handles final FURNACE alignment, so there is no fixed-heading stop.
-    const arrived = api.navigate(3.3, shotLane, null, {
-      maxSpeed: 2.9,
-      tolerance: 0.14,
-      headingTolerance: 0.2
+  function placeCrate(api) {
+    const s = api.sensors(), p = api.pose(), v = api.velocity(), R = api.robot, A = api.field.anvil;
+    api.intake(false); api.shooter(0);
+    if (!slotTarget || s.anvilSlots[slotTarget.index]) slotTarget = chooseSlot(api);
+    if (!slotTarget) { api.elevator(0.3); return; }
+
+    const x = A.scoringX - R.length / 2 - R.elevator.reach;
+    const y = slotTarget.y, d = Math.hypot(x - p.x, y - p.y);
+    api.limitAccel(Math.min(5.5, s.safeAccel * 0.9));
+    api.elevator(d < 1.25 ? slotTarget.height : 0.3);
+    const arrived = api.navigate(x, y, 0, {
+      maxSpeed: d < 1.2 ? 0.9 : 1.7, tolerance: 0.075, headingTolerance: 0.055
     });
-    if (arrived) api.drive(0, 0, 0);
+    if (arrived && d < 0.11 && Math.hypot(v.vx, v.vy) < 0.34 &&
+        Math.abs(v.omega) < 0.25 && Math.abs(wrap(p.heading)) < 0.09 &&
+        Math.abs(s.elevatorHeight - slotTarget.height) < 0.075) {
+      api.driveRobot(0, 0, 0);
+      api.place();
+    }
   }
 
-  function cycle(api) {
-    const s = api.sensors();
-    const p = api.pose();
-    api.limitAccel(Math.min(12.0, s.safeAccel * 0.97));
-    updateOreMemory(api);
-    api.intake(s.ore < api.robot.oreCapacity);
+  function shotPose(api) {
+    const F = api.field.furnace, slot = Math.min(2, Math.max(0, api.slot));
+    const x = 2.72, y = SHOT_LANES[slot];
+    return { x, y, heading: Math.atan2(F.y - y, F.x - x) };
+  }
 
-    const shot = aim(api);
-    if (s.ore > 0 && shot.needsTurn) return;
+  function solveAim(api) {
+    const p = api.pose(), v = api.velocity(), s = api.sensors(), F = api.field.furnace;
+    const dx0 = F.x - p.x, dy0 = F.y - p.y;
+    let best = null;
+    for (const hood of [null, 58, 62, 66, 70, 74]) {
+      const options = hood == null ? {} : { hoodDeg: hood };
+      let dx = dx0, dy = dy0;
+      let shot = api.solveShot(Math.hypot(dx, dy), options);
+      if (!shot) continue;
+      for (let k = 0; k < 2; k++) {
+        dx = dx0 - v.vx * shot.timeOfFlight;
+        dy = dy0 - v.vy * shot.timeOfFlight;
+        shot = api.solveShot(Math.hypot(dx, dy), options);
+        if (!shot) break;
+      }
+      if (shot && shot.descending && (!best || Math.abs(shot.hoodDeg - 62) < Math.abs(best.shot.hoodDeg - 62))) {
+        best = { shot, dx, dy };
+      }
+    }
+    if (!best) { api.shooter(s.ore > 0 ? 1800 : 0); return null; }
+    const heading = Math.atan2(best.dy, best.dx);
+    api.shooter(s.ore > 0 ? best.shot.rpm : 0, best.shot.hoodDeg);
+    return { ...best, heading, distance: Math.hypot(best.dx, best.dy) };
+  }
 
-    const target = chooseOre(api);
-    const targetDistance = target ? dist(target, p) : Infinity;
-    const inLaunchZone = p.x < TUNE.fireZone;
-    // Outside the launch zone, a nearby midfield piece may be worth a
-    // quick pickup before returning. Inside it, only short same-zone detours
-    // are allowed so carried ORE is not stranded while a distant target is chased.
-    const hasNearbyTarget = target && targetDistance < 2.4;
-    const hasNearbyLaunchTarget = target &&
-      target.x < TUNE.fireZone && targetDistance < 2.0;
-    const autonomous = api.phase() === 'auto';
+  function scoreOre(api) {
+    const p = api.pose(), v = api.velocity(), s = api.sensors(), pose = shotPose(api);
+    const aim = solveAim(api);
+    const arrived = api.navigate(pose.x, pose.y, pose.heading, {
+      maxSpeed: 2.2, tolerance: 0.10, headingTolerance: 0.045
+    });
+    if (!aim) return;
+    const headingError = Math.abs(wrap(pose.heading - p.heading));
+    const speed = Math.hypot(v.vx, v.vy);
+    const valid = p.x < TUNE.safeShotX && p.x < TUNE.fireZone &&
+      aim.distance > TUNE.minShotRange && aim.distance < TUNE.maxShotRange &&
+      arrived && headingError < 0.055 && speed < 0.32 && Math.abs(v.omega) < 0.25 &&
+      Math.abs(s.rpm - aim.shot.rpm) < Math.max(65, aim.shot.rpm * 0.035) &&
+      Math.abs(s.hoodDeg - aim.shot.hoodDeg) < 1.5;
+    if (valid && s.ore > 0) api.feed();
+  }
 
-    if (s.ore >= api.robot.oreCapacity) {
-      if (inLaunchZone && shot.valid) api.drive(0, 0, 0);
-      else returnToLaunchLane(api);
-      return;
+  function startMode(next, api) {
+    if (mode !== next) {
+      mode = next; modeStarted = api.time(); clearTarget();
+      if (next === 'place') slotTarget = null;
+    }
+  }
+
+  function collectCycle(api) {
+    const s = api.sensors(), p = api.pose(), now = api.time();
+    remember(api);
+    api.limitAccel(Math.min(7.2, s.safeAccel * 0.93));
+    api.elevator(0.3);
+    const oreTarget = chooseVisible(api, 'ore');
+    const crateNeeded = !s.hasCrate && needCrate(api);
+    const crateTarget = crateNeeded ? chooseVisible(api, 'crate') : null;
+    const oreDistance = oreTarget ? dist(oreTarget, p) : Infinity;
+    const crateDistance = crateTarget ? dist(crateTarget, p) : Infinity;
+
+    if (s.ore >= api.robot.oreCapacity) { startMode('shoot', api); return; }
+    if (s.hasCrate && s.ore > 0 &&
+        ((s.ore >= 2 && (!oreTarget || oreDistance > 2.35)) || now - crateSince > 7.5)) {
+      startMode('shoot', api); return;
+    }
+    if (!s.hasCrate && s.ore > 0 && !crateNeeded && (!oreTarget || oreDistance > 2.5)) {
+      startMode('shoot', api); return;
+    }
+    if (s.hasCrate && s.ore === 0 && now - crateSince > 9.0) { startMode('place', api); return; }
+    if (!oreTarget && s.ore > 0 && (s.hasCrate || !crateNeeded || crateDistance > 2.5)) {
+      startMode('shoot', api); return;
     }
 
-    // In teleop, return when the load is useful and no nearby pickup remains.
-    // During autonomous, continue through the assigned midfield lane until
-    // four ORE are held; the shorter clock makes abandoning a lane expensive.
-    if (s.ore > 0 && !inLaunchZone &&
-        (s.ore >= TUNE.returnWith || !hasNearbyTarget)) {
-      returnToLaunchLane(api);
-      return;
+    let selected = null, selectedType = '';
+    if (crateTarget && (!oreTarget || crateDistance < oreDistance + 0.9 || s.ore === api.robot.oreCapacity - 1)) {
+      selected = crateTarget; selectedType = 'crate';
+    } else if (oreTarget) {
+      selected = oreTarget; selectedType = 'ore';
+    } else if (crateNeeded) {
+      selected = fallbackTarget(api, 'crate'); selectedType = 'crate';
+    } else {
+      selected = fallbackTarget(api, 'ore'); selectedType = 'ore';
     }
 
-    if (s.ore > 0 && inLaunchZone && !hasNearbyLaunchTarget) {
-      // In the launch zone, only collect-and-shoot when the next pickup is a
-      // short detour wholly inside the launch zone. Otherwise finish the
-      // shots already loaded.
-      if (shot.valid) api.drive(0, 0, 0);
-      else returnToLaunchLane(api);
-      return;
+    if (selected) collectAt(api, selected, selectedType);
+    else if (s.ore > 0) startMode('shoot', api);
+    else { api.intake(false); api.driveRobot(0, 0, 0.7); }
+  }
+
+  function runMode(api) {
+    const s = api.sensors(), now = api.time();
+    if (s.hasCrate && !hadCrate) {
+      crateSince = now; slotTarget = null; clearTarget();
+    } else if (!s.hasCrate && hadCrate) {
+      crateSince = -1; slotTarget = null;
+      if (mode === 'place') startMode('collect', api);
+    }
+    hadCrate = s.hasCrate;
+    if (s.ore > lastOre) clearTarget();
+    lastOre = s.ore;
+    const levelKey = s.score.crateLevels.join(',');
+    if (levelKey !== lastCrateLevels) {
+      lastCrateLevels = levelKey;
+      if (!s.hasCrate && mode === 'place') startMode('collect', api);
+    }
+    if (mode === 'shoot' && s.ore === 0) {
+      if (s.hasCrate) startMode('place', api);
+      else startMode('collect', api);
     }
 
-    collectOre(api);
+    if (mode === 'collect') collectCycle(api);
+    else if (mode === 'shoot') {
+      api.intake(false); api.elevator(0.3);
+      api.limitAccel(Math.min(7.2, s.safeAccel * 0.93));
+      scoreOre(api);
+      if (now - modeStarted > 8.0 && s.ore > 0 && !s.hasCrate) {
+        api.log('shot cycle timeout; resuming acquisition');
+        startMode('collect', api);
+      } else if (now - modeStarted > 10.0 && s.ore > 0 && s.hasCrate) startMode('place', api);
+    } else if (mode === 'place') {
+      placeCrate(api);
+      if (!s.hasCrate) startMode('collect', api);
+    }
   }
 
   function endgame(api) {
-    const s = api.sensors();
-    const rig = api.field.rig;
-    api.limitAccel(Math.min(12.0, s.safeAccel * 0.97));
-    api.intake(false);
-    api.shooter(0);
-
-    if (s.climbing) {
-      api.climb(2);
+    const s = api.sensors(), rig = api.field.rig, p = api.pose(), v = api.velocity();
+    api.intake(false); api.shooter(0); api.elevator(0.3); clearTarget();
+    if (s.climbing) { api.climb(2); return; }
+    if (api.slot === 2) {
+      const arrived = api.navigate(0.78, rig.y, 0, { maxSpeed: 1.8, tolerance: 0.13, headingTolerance: 0.12 });
+      if (arrived) api.driveRobot(0, 0, 0);
       return;
     }
-
-    const offset = api.slot === 0 ? 0.52 : -0.52;
-    const arrived = api.navigate(rig.x + 0.1, rig.y + offset, 0, {
-      maxSpeed: 2.9,
-      tolerance: 0.14,
-      headingTolerance: 0.14
+    const yOffset = api.slot === 0 ? 0.48 : -0.48;
+    const arrived = api.navigate(1.92, rig.y + yOffset, 0, {
+      maxSpeed: 2.0, tolerance: 0.12, headingTolerance: 0.10
     });
-    const v = api.velocity();
-    if (s.inRigZone && (arrived || Math.hypot(v.vx, v.vy) < 0.36) &&
-        Math.hypot(v.vx, v.vy) < 0.36) {
-      api.climb(2);
-    }
+    if (s.inRigZone && arrived && Math.hypot(v.vx, v.vy) < 0.35 && Math.abs(p.heading) < 0.12) api.climb(2);
   }
 
   return {
     *auto(api) {
-      // Score the preload immediately from the assigned start pose.
-      const preloadDeadline = api.time() + 2.6;
-      while (api.time() < preloadDeadline && api.sensors().ore > 0) {
-        api.intake(false);
-        aim(api);
-        api.drive(0, 0, 0);
-        yield;
+      const start = api.time();
+      if (api.sensors().hasCrate) {
+        startMode('place', api);
+        while (api.sensors().hasCrate && api.time() - start < 8.5) { placeCrate(api); yield; }
+        startMode('collect', api);
       }
-
-      // Each starting slot has its own staged ORE target. Do not send two
-      // alliance robots to the same center-lane piece during autonomous.
-      const staged = AUTO_ORE[Math.min(2, Math.max(0, api.slot))][0];
-      const stagedDeadline = Math.min(6.3, api.time() + 2.5);
-      while (api.time() < stagedDeadline && api.sensors().ore < api.robot.oreCapacity) {
-        updateOreMemory(api);
-        const p = api.pose();
-        const seen = chooseOre(api);
-        const local = seen && seen.x < 4.8 && dist(seen, p) < 3.4 ? seen : null;
-        api.intake(true);
-        aim(api);
-        collectAt(api, local || staged);
-        yield;
-      }
-
-      // After taking its assigned preload-side piece, each robot works its
-      // own upper, center, or lower midfield sweep. Auto mode keeps exploring
-      // with a partial load and returns at four ORE instead of abandoning it.
-      while (api.time() < 14.7) {
-        cycle(api);
-        yield;
-      }
-      api.intake(false);
+      while (api.time() < 14.8) { runMode(api); yield; }
+      api.intake(false); api.shooter(0);
     },
-
     teleop(api) {
-      const s = api.sensors();
-      if (s.ore > lastOre) {
-        oreTarget = null;
-        api.log(`ORE_ACQUIRED count=${s.ore} t=${api.time().toFixed(1)}`);
-      }
-      lastOre = s.ore;
-
-      if (api.slot !== 2 && api.remaining() < TUNE.climbAt) {
-        endgame(api);
-        return;
-      }
-      if (api.slot === 2 && api.remaining() < 5) {
-        api.intake(false);
-        api.shooter(0);
-        api.drive(0, 0, 0);
-        return;
-      }
-
-      cycle(api);
-      if (Math.floor(api.time() / 10) > lastSnapshot) {
-        lastSnapshot = Math.floor(api.time() / 10);
-        const now = api.sensors();
-        api.log(`STATE t=${api.time().toFixed(1)} ore=${now.ore} x=${api.pose().x.toFixed(2)} y=${api.pose().y.toFixed(2)}`);
+      if (api.remaining() < TUNE.climbAt && api.slot !== 2) { endgame(api); return; }
+      if (api.slot === 2 && api.remaining() < TUNE.parkAt) { endgame(api); return; }
+      runMode(api);
+      if (api.time() - lastLogAt > 20) {
+        lastLogAt = api.time();
+        const s = api.sensors();
+        api.log('Mk IX ' + mode + ' ore=' + s.ore + ' crate=' + s.hasCrate);
       }
     }
   };
